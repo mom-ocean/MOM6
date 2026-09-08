@@ -3054,7 +3054,7 @@ subroutine hor_visc_init(Time, G, GV, US, param_file, diag, CS, ADp)
                  "because it can contribute to numerical instabilities.", &
                  default=.false., do_not_log=.not.((CS%bound_Kh).and.(CS%bound_Ah)))
 
-  call get_param(param_file, mdl, "SMAG_BI_CONST",Smag_bi_const, &
+  call get_param(param_file, mdl, "SMAG_BI_CONST", Smag_bi_const, &
                  "The nondimensional biharmonic Smagorinsky constant, "//&
                  "typically 0.015 - 0.06.", units="nondim", default=0.0, &
                  fail_if_missing=CS%Smagorinsky_Ah, do_not_log=.not.CS%Smagorinsky_Ah)
@@ -3753,7 +3753,7 @@ subroutine hor_visc_init(Time, G, GV, US, param_file, diag, CS, ADp)
         'GME coefficient at h Points', 'm2 s-1', conversion=US%L_to_m**2*US%s_to_T)
     CS%id_GME_coeff_q = register_diag_field('ocean_model', 'GME_coeff_q', diag%axesBL, Time, &
         'GME coefficient at q Points', 'm2 s-1', conversion=US%L_to_m**2*US%s_to_T)
-    CS%id_FrictWork_GME = register_diag_field('ocean_model','FrictWork_GME',diag%axesTL,Time,&
+    CS%id_FrictWork_GME = register_diag_field('ocean_model', 'FrictWork_GME', diag%axesTL, Time, &
         'Integral work done by lateral friction terms in GME (excluding diffusion of energy)', &
         'W m-2', conversion=US%RZ3_T3_to_W_m2*US%L_to_Z**2)
   endif
@@ -3765,20 +3765,20 @@ subroutine hor_visc_init(Time, G, GV, US, param_file, diag, CS, ADp)
         'Backscatter coefficient at q points', units='m2 s-1', conversion=US%L_to_m**2*US%s_to_T)
   endif
 
-  CS%id_FrictWork = register_diag_field('ocean_model','FrictWork',diag%axesTL,Time,&
+  CS%id_FrictWork = register_diag_field('ocean_model', 'FrictWork', diag%axesTL, Time, &
       'Integral work done by lateral friction terms. If GME is turned on, this '//&
       'includes the GME contribution.', &
       'W m-2', conversion=US%RZ3_T3_to_W_m2*US%L_to_Z**2)
-  CS%id_FrictWorkIntz = register_diag_field('ocean_model','FrictWorkIntz',diag%axesT1,Time,      &
+  CS%id_FrictWorkIntz = register_diag_field('ocean_model', 'FrictWorkIntz', diag%axesT1, Time, &
       'Depth integrated work done by lateral friction', &
       'W m-2', conversion=US%RZ3_T3_to_W_m2*US%L_to_Z**2, &
       cmor_field_name='dispkexyfo',                                                              &
-      cmor_long_name='Depth integrated ocean kinetic energy dissipation due to lateral friction',&
+      cmor_long_name='Depth integrated ocean kinetic energy dissipation due to lateral friction', &
       cmor_standard_name='ocean_kinetic_energy_dissipation_per_unit_area_due_to_xy_friction')
-  CS%id_FrictWork_bh = register_diag_field('ocean_model','FrictWork_bh',diag%axesTL,Time,&
+  CS%id_FrictWork_bh = register_diag_field('ocean_model', 'FrictWork_bh', diag%axesTL, Time,&
       'Integral work done by the biharmonic lateral friction terms.', &
       'W m-2', conversion=US%RZ3_T3_to_W_m2*US%L_to_Z**2)
-  CS%id_FrictWorkIntz_bh = register_diag_field('ocean_model','FrictWorkIntz_bh',diag%axesT1,Time,&
+  CS%id_FrictWorkIntz_bh = register_diag_field('ocean_model', 'FrictWorkIntz_bh', diag%axesT1, Time, &
       'Depth integrated work done by the biharmonic lateral friction', &
       'W m-2', conversion=US%RZ3_T3_to_W_m2*US%L_to_Z**2)
 
