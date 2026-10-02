@@ -79,6 +79,8 @@ type field_restart
                                 !! is written to a restart file, usually to convert it to MKS or
                                 !! other standard units [a A-1 ~> 1].  When read, the restart field
                                 !! is multiplied by the reciprocal of this factor.
+  logical :: comp_domain_only = .false. !< If .true., this field spans only the computational
+                                !! domain, rather than the data domain as is usual.
 end type field_restart
 
 !> A structure to store information about restart fields that are no longer used
@@ -210,7 +212,8 @@ subroutine register_restart_field_as_obsolete(field_name, replacement_name, CS)
 end subroutine register_restart_field_as_obsolete
 
 !> Register a 3-d field for restarts, providing the metadata in a structure
-subroutine register_restart_field_ptr3d(f_ptr, var_desc, mandatory, CS, conversion)
+subroutine register_restart_field_ptr3d(f_ptr, var_desc, mandatory, CS, conversion, &
+                                        comp_domain_only)
   real, dimension(:,:,:), &
                       target, intent(in) :: f_ptr     !< A pointer to the field to be read or written
                                                       !! in arbitrary rescaled units [A ~> a]
@@ -220,6 +223,9 @@ subroutine register_restart_field_ptr3d(f_ptr, var_desc, mandatory, CS, conversi
   type(MOM_restart_CS),       intent(inout) :: CS     !< MOM restart control struct
   real,             optional, intent(in) :: conversion !< A factor to multiply a restart field by
                                                       !! before it is written [a A-1 ~> 1], 1 by default.
+  logical,          optional, intent(in) :: comp_domain_only !< If true, this field spans only
+                                                      !! the computational domain, rather than the
+                                                      !! data domain as is usual.
 
   if (.not.CS%initialized) call MOM_error(FATAL, "MOM_restart " // &
       "register_restart_field: Module must be initialized before it is used.")
@@ -235,6 +241,8 @@ subroutine register_restart_field_ptr3d(f_ptr, var_desc, mandatory, CS, conversi
   CS%restart_field(CS%novars)%initialized = .false.
   CS%restart_field(CS%novars)%conv = 1.0
   if (present(conversion)) CS%restart_field(CS%novars)%conv = conversion
+  CS%restart_field(CS%novars)%comp_domain_only = .false.
+  if (present(comp_domain_only)) CS%restart_field(CS%novars)%comp_domain_only = comp_domain_only
   call query_vardesc(CS%restart_field(CS%novars)%vars, &
                      name=CS%restart_field(CS%novars)%var_name, &
                      caller="register_restart_field_ptr3d")
@@ -248,7 +256,8 @@ subroutine register_restart_field_ptr3d(f_ptr, var_desc, mandatory, CS, conversi
 end subroutine register_restart_field_ptr3d
 
 !> Register a 4-d field for restarts, providing the metadata in a structure
-subroutine register_restart_field_ptr4d(f_ptr, var_desc, mandatory, CS, conversion)
+subroutine register_restart_field_ptr4d(f_ptr, var_desc, mandatory, CS, conversion, &
+                                        comp_domain_only)
   real, dimension(:,:,:,:), &
                       target, intent(in) :: f_ptr     !< A pointer to the field to be read or written
                                                       !! in arbitrary rescaled units [A ~> a]
@@ -258,6 +267,9 @@ subroutine register_restart_field_ptr4d(f_ptr, var_desc, mandatory, CS, conversi
   type(MOM_restart_CS),       intent(inout) :: CS     !< MOM restart control struct
   real,             optional, intent(in) :: conversion !< A factor to multiply a restart field by
                                                       !! before it is written [a A-1 ~> 1], 1 by default.
+  logical,          optional, intent(in) :: comp_domain_only !< If true, this field spans only
+                                                      !! the computational domain, rather than the
+                                                      !! data domain as is usual.
 
   if (.not.CS%initialized) call MOM_error(FATAL, "MOM_restart " // &
       "register_restart_field: Module must be initialized before it is used.")
@@ -273,6 +285,8 @@ subroutine register_restart_field_ptr4d(f_ptr, var_desc, mandatory, CS, conversi
   CS%restart_field(CS%novars)%initialized = .false.
   CS%restart_field(CS%novars)%conv = 1.0
   if (present(conversion)) CS%restart_field(CS%novars)%conv = conversion
+  CS%restart_field(CS%novars)%comp_domain_only = .false.
+  if (present(comp_domain_only)) CS%restart_field(CS%novars)%comp_domain_only = comp_domain_only
   call query_vardesc(CS%restart_field(CS%novars)%vars, &
                      name=CS%restart_field(CS%novars)%var_name, &
                      caller="register_restart_field_ptr4d")
@@ -286,7 +300,8 @@ subroutine register_restart_field_ptr4d(f_ptr, var_desc, mandatory, CS, conversi
 end subroutine register_restart_field_ptr4d
 
 !> Register a 2-d field for restarts, providing the metadata in a structure
-subroutine register_restart_field_ptr2d(f_ptr, var_desc, mandatory, CS, conversion)
+subroutine register_restart_field_ptr2d(f_ptr, var_desc, mandatory, CS, conversion, &
+                                        comp_domain_only)
   real, dimension(:,:), &
                       target, intent(in) :: f_ptr     !< A pointer to the field to be read or written
                                                       !! in arbitrary rescaled units [A ~> a]
@@ -296,6 +311,9 @@ subroutine register_restart_field_ptr2d(f_ptr, var_desc, mandatory, CS, conversi
   type(MOM_restart_CS),       intent(inout) :: CS     !< MOM restart control struct
   real,             optional, intent(in) :: conversion !< A factor to multiply a restart field by
                                                       !! before it is written [a A-1 ~> 1], 1 by default.
+  logical,          optional, intent(in) :: comp_domain_only !< If true, this field spans only
+                                                      !! the computational domain, rather than the
+                                                      !! data domain as is usual.
 
   if (.not.CS%initialized) call MOM_error(FATAL, "MOM_restart " // &
       "register_restart_field: Module must be initialized before it is used.")
@@ -311,6 +329,8 @@ subroutine register_restart_field_ptr2d(f_ptr, var_desc, mandatory, CS, conversi
   CS%restart_field(CS%novars)%initialized = .false.
   CS%restart_field(CS%novars)%conv = 1.0
   if (present(conversion)) CS%restart_field(CS%novars)%conv = conversion
+  CS%restart_field(CS%novars)%comp_domain_only = .false.
+  if (present(comp_domain_only)) CS%restart_field(CS%novars)%comp_domain_only = comp_domain_only
   call query_vardesc(CS%restart_field(CS%novars)%vars, &
                      name=CS%restart_field(CS%novars)%var_name, &
                      caller="register_restart_field_ptr2d")
@@ -540,7 +560,7 @@ end subroutine set_conversion_pair
 
 !> Register a 4-d field for restarts, providing the metadata as individual arguments
 subroutine register_restart_field_4d(f_ptr, name, mandatory, CS, longname, units, conversion, &
-                                     hor_grid, z_grid, t_grid, extra_axes)
+                                     hor_grid, z_grid, t_grid, extra_axes, comp_domain_only)
   real, dimension(:,:,:,:), &
                       target, intent(in) :: f_ptr     !< A pointer to the field to be read or written
                                                       !! in arbitrary rescaled units [A ~> a]
@@ -555,6 +575,9 @@ subroutine register_restart_field_4d(f_ptr, name, mandatory, CS, longname, units
   character(len=*), optional, intent(in) :: hor_grid  !< variable horizontal staggering, 'h' if absent
   character(len=*), optional, intent(in) :: z_grid    !< variable vertical staggering, 'L' if absent
   character(len=*), optional, intent(in) :: t_grid    !< time description: s, p, or 1, 's' if absent
+  logical,          optional, intent(in) :: comp_domain_only !< If true, this field spans only
+                                                      !! the computational domain, rather than the
+                                                      !! data domain as is usual.
   type(axis_info),  dimension(:), &
                     optional, intent(in) :: extra_axes !< dimensions other than space-time
 
@@ -590,13 +613,13 @@ subroutine register_restart_field_4d(f_ptr, name, mandatory, CS, longname, units
                   z_grid=z_grid, t_grid=t_grid)
   endif
 
-  call register_restart_field_ptr4d(f_ptr, vd, mandatory, CS, conversion)
+  call register_restart_field_ptr4d(f_ptr, vd, mandatory, CS, conversion, comp_domain_only)
 
 end subroutine register_restart_field_4d
 
 !> Register a 3-d field for restarts, providing the metadata as individual arguments
 subroutine register_restart_field_3d(f_ptr, name, mandatory, CS, longname, units, conversion, &
-                                     hor_grid, z_grid, t_grid, extra_axes)
+                                     hor_grid, z_grid, t_grid, extra_axes, comp_domain_only)
   real, dimension(:,:,:), &
                       target, intent(in) :: f_ptr     !< A pointer to the field to be read or written
                                                       !! in arbitrary rescaled units [A ~> a]
@@ -611,6 +634,9 @@ subroutine register_restart_field_3d(f_ptr, name, mandatory, CS, longname, units
   character(len=*), optional, intent(in) :: hor_grid  !< variable horizontal staggering, 'h' if absent
   character(len=*), optional, intent(in) :: z_grid    !< variable vertical staggering, 'L' if absent
   character(len=*), optional, intent(in) :: t_grid    !< time description: s, p, or 1, 's' if absent
+  logical,          optional, intent(in) :: comp_domain_only !< If true, this field spans only
+                                                      !! the computational domain, rather than the
+                                                      !! data domain as is usual.
   type(axis_info),  dimension(:), &
                     optional, intent(in) :: extra_axes !< dimensions other than space-time
 
@@ -646,13 +672,13 @@ subroutine register_restart_field_3d(f_ptr, name, mandatory, CS, longname, units
                   z_grid=z_grid, t_grid=t_grid)
   endif
 
-  call register_restart_field_ptr3d(f_ptr, vd, mandatory, CS, conversion)
+  call register_restart_field_ptr3d(f_ptr, vd, mandatory, CS, conversion, comp_domain_only)
 
 end subroutine register_restart_field_3d
 
 !> Register a 2-d field for restarts, providing the metadata as individual arguments
 subroutine register_restart_field_2d(f_ptr, name, mandatory, CS, longname, units, conversion, &
-                                     hor_grid, z_grid, t_grid)
+                                     hor_grid, z_grid, t_grid, comp_domain_only)
   real, dimension(:,:), &
                       target, intent(in) :: f_ptr     !< A pointer to the field to be read or written
                                                       !! in arbitrary rescaled units [A ~> a]
@@ -667,6 +693,9 @@ subroutine register_restart_field_2d(f_ptr, name, mandatory, CS, longname, units
   character(len=*), optional, intent(in) :: hor_grid  !< variable horizontal staggering, 'h' if absent
   character(len=*), optional, intent(in) :: z_grid    !< variable vertical staggering, '1' if absent
   character(len=*), optional, intent(in) :: t_grid    !< time description: s, p, or 1, 's' if absent
+  logical,          optional, intent(in) :: comp_domain_only !< If true, this field spans only
+                                                      !! the computational domain, rather than the
+                                                      !! data domain as is usual.
 
   type(vardesc) :: vd
   character(len=8) :: Zgrid
@@ -682,7 +711,7 @@ subroutine register_restart_field_2d(f_ptr, name, mandatory, CS, longname, units
   vd = var_desc(name, units=units, longname=longname, hor_grid=hor_grid, &
                 z_grid=zgrid, t_grid=t_grid)
 
-  call register_restart_field_ptr2d(f_ptr, vd, mandatory, CS, conversion)
+  call register_restart_field_ptr2d(f_ptr, vd, mandatory, CS, conversion, comp_domain_only)
 
 end subroutine register_restart_field_2d
 
@@ -1713,9 +1742,9 @@ subroutine save_restart(directory, time, G, CS, time_stamped, filename, GV, num_
 
       call query_vardesc(vars(m-start_var+1), position=pos, name=var_name, caller="save_restart")
       if (modulo(turns, 2) == 0) then
-        call get_checksum_loop_ranges(G, CS, pos, isL, ieL, jsL, jeL)
+        call get_checksum_loop_ranges(G, CS, pos, isL, ieL, jsL, jeL, CS%restart_field(m)%comp_domain_only)
       else   ! Note that G is always the unrotated grid as it is seen by the driver level.
-        call get_checksum_loop_ranges(G, CS, pos, jsL, jeL, isL, ieL)
+        call get_checksum_loop_ranges(G, CS, pos, jsL, jeL, isL, ieL, CS%restart_field(m)%comp_domain_only)
       endif
       if (verbose) then
         if (pos == CENTER) then
@@ -1900,9 +1929,9 @@ subroutine restore_state(filename, directory, day, G, CS)
       if (conv == 0.0) then ; scale = 1.0 ; else ; scale = 1.0 / conv ; endif
 
       if (modulo(CS%turns, 2) == 0) then
-        call get_checksum_loop_ranges(G, CS, pos, isL, ieL, jsL, jeL)
+        call get_checksum_loop_ranges(G, CS, pos, isL, ieL, jsL, jeL, CS%restart_field(m)%comp_domain_only)
       else   ! Note that G is always the unrotated grid as it is used during initialization.
-        call get_checksum_loop_ranges(G, CS, pos, jsL, jeL, isL, ieL)
+        call get_checksum_loop_ranges(G, CS, pos, jsL, jeL, isL, ieL, CS%restart_field(m)%comp_domain_only)
       endif
       do i=1, nvar
         call IO_handles(n)%get_field_atts(fields(i), name=varname)
@@ -2413,7 +2442,7 @@ subroutine restart_error(CS)
 end subroutine restart_error
 
 !> Return bounds for computing checksums to store in restart files
-subroutine get_checksum_loop_ranges(G, CS, pos, isL, ieL, jsL, jeL)
+subroutine get_checksum_loop_ranges(G, CS, pos, isL, ieL, jsL, jeL, comp_domain_only)
   type(ocean_grid_type), intent(in)  :: G   !< The ocean's grid structure
   type(MOM_restart_CS),  intent(in)  :: CS  !< MOM restart control structure
   integer,               intent(in)  :: pos !< A coded integer indicating the horizontal staggering
@@ -2422,12 +2451,19 @@ subroutine get_checksum_loop_ranges(G, CS, pos, isL, ieL, jsL, jeL)
   integer,               intent(out) :: ieL !< i-end for checksum
   integer,               intent(out) :: jsL !< j-start for checksum
   integer,               intent(out) :: jeL !< j-end for checksum
+  logical,               intent(in)  :: comp_domain_only !< If true, the registered field spans
+                                            !! only the computational domain, rather than the data
+                                            !! domain as is usual
 
   ! Local variables
   integer :: i_lower, j_lower ! The grid i- and j-indices of the field's first element
 
   ! Fields at velocity or corner points start an extra column/row west/south if symmetric.
-  if (CS%staggered_checksums_bug) then
+  if (comp_domain_only) then
+    ! This field has no halos, so it starts at the first computational point.
+    i_lower = G%isc ; if ((pos == EAST_FACE) .or. (pos == CORNER)) i_lower = G%IscB
+    j_lower = G%jsc ; if ((pos == NORTH_FACE) .or. (pos == CORNER)) j_lower = G%JscB
+  elseif (CS%staggered_checksums_bug) then
     i_lower = G%isd ; j_lower = G%jsd
   else
     i_lower = G%isd ; if ((pos == EAST_FACE) .or. (pos == CORNER)) i_lower = G%IsdB
