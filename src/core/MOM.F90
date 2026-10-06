@@ -880,7 +880,7 @@ subroutine step_MOM(forces_in, fluxes_in, sfc_state, Time_start, time_int_in, CS
 
     ! Update the vertically extensive diagnostic grids so that they are
     ! referenced to the beginning timestep
-    call diag_update_remap_grids(CS%diag, update_intensive = .false., update_extensive = .true. )
+    call diag_update_remap_grids(CS%diag, update_intensive=.false., update_extensive=.true.)
 
     !===========================================================================
     ! This is the first place where the diabatic processes and remapping could occur.
