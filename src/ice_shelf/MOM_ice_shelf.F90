@@ -1914,7 +1914,7 @@ subroutine initialize_ice_shelf(param_file, ocn_grid, Time, CS, diag, Time_init,
   endif
 
 
-  call safe_alloc_ptr(CS%utide,isd,ied,jsd,jed) ; CS%utide(:,:) = 0.0
+  call safe_alloc_ptr(CS%utide, isd, ied, jsd, jed) ; CS%utide(:,:) = 0.0
 
   call get_param(param_file, mdl, "ICE_SHELF_TIDEAMP_SCALING_FACTOR", tideamp_scaling_factor, &
                  "A factor by which to scale the tidal velocity amplitude (from TIDEAMP_FILE "//&
