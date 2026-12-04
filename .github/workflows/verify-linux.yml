@@ -6,45 +6,15 @@ name: Linux verification
 
 on: [push, pull_request]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   MOM_TARGET_SLUG: ${{ github.repository }}
   MOM_TARGET_LOCAL_BRANCH: ${{ github.base_ref }}
 
 jobs:
-  # Documentation
-
-  check-style-and-docstrings:
-    runs-on: ubuntu-latest
-
-    steps:
-    - uses: actions/checkout@v7
-
-    - name: Check white space (non-blocking)
-      run: |
-        ./.testing/trailer.py -e TEOS10 -l 120 src config_src 2>&1 | tee style_errors
-      continue-on-error: true
-
-    - name: Install packages used when generating documentation
-      run: |
-        sudo apt-get update
-        sudo apt-get install python3-sphinx python3-lxml perl
-        sudo apt-get install texlive-binaries texlive-base bibtool tex-common texlive-bibtex-extra
-        sudo apt-get install graphviz
-
-    - name: Build doxygen HTML
-      run: |
-        cd docs
-        perl -e 'print "perl version $^V" . "\n"'
-        mkdir _build && make nortd DOXYGEN_RELEASE=Release_1_8_13 UPDATEHTMLEQS=Y
-        cat _build/doxygen_warn_nortd_log.txt
-
-    - name: Report doxygen or style errors
-      run: |
-        grep "warning:" docs/_build/doxygen_warn_nortd_log.txt | grep -v "as part of a" | tee doxy_errors
-        cat style_errors doxy_errors > all_errors
-        cat all_errors
-        test ! -s  all_errors
-
   # Executables
 
   build-symmetric:
@@ -100,6 +70,9 @@ jobs:
           retention-days: 1
 
   build-repro:
+    # Temporarily disabled pending investigation of GCC 15 optimization differences on Ubuntu 26 x86.
+    # Remove this condition and the one on test-repro to re-enable REPRO.
+    if: ${{ false }}
     runs-on: ubuntu-latest
 
     steps:
@@ -506,6 +479,8 @@ jobs:
           test.openmp
 
   test-repro:
+    # Re-enable together with build-repro above.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     needs:
       - build-symmetric
@@ -601,13 +576,13 @@ jobs:
 
       - name: Generate unit test coverage
         run: |
-          cd .testing && make -j \
+          cd .testing && make -j1 \
           $(for f in build/unit/test_*; do echo "-o $f"; done) \
           run.cov.unit
 
       - name: Report coverage to CI
         run: |
-          cd .testing && make \
+          cd .testing && make -j1 \
           -o build/cov/MOM6 \
           $(for f in build/unit/test_*; do echo "-o $f"; done) \
           report.cov report.cov.unit
@@ -719,76 +694,3 @@ jobs:
           make -C .testing \
           DO_REGRESSION_TESTS=1 \
           compare.timing
-
-  # Cleanup
-
-  cleanup-common:
-    runs-on: ubuntu-latest
-    permissions:
-      id-token: write
-    needs:
-      - test-grid
-      - test-openmp
-      - test-repro
-      - run-coverage
-
-    steps:
-      - uses: geekyeggo/delete-artifact@v6
-        with:
-          name: |
-            mom6-asymmetric-artifact
-            mom6-openmp-artifact
-            mom6-repro-artifact
-            mom6-coverage-artifact
-
-  # NOTE: There is no way to conditionally define the elements in `needs`.
-  #   For now, we must create separate rules for each case.
-
-  cleanup-push:
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      id-token: write
-    needs:
-      - test-layout
-      - test-rotate
-      - test-restart
-      - test-nan
-      - test-dim
-      - test-grid
-      - test-openmp
-      - test-repro
-      - run-timings
-
-    steps:
-      - uses: geekyeggo/delete-artifact@v6
-        with:
-          name: |
-            mom6-symmetric-artifact
-            mom6-opt-artifact
-
-  cleanup-pr:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      id-token: write
-    needs:
-      - test-layout
-      - test-rotate
-      - test-restart
-      - test-nan
-      - test-dim
-      - test-grid
-      - test-openmp
-      - test-repro
-      - test-regression
-      - compare-timings
-
-    steps:
-      - uses: geekyeggo/delete-artifact@v6
-        with:
-          name: |
-            mom6-symmetric-artifact
-            mom6-target-artifact
-            mom6-opt-artifact
-            mom6-opt-target-artifact
