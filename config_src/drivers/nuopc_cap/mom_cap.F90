@@ -2273,10 +2273,10 @@ subroutine ModelSetRunClock(gcomp, rc)
 
     ! obtain the ocean_internalstate and pass the ocean_public_type
     call ESMF_GridCompGetInternalState(gcomp, ocean_internalstate, rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     call get_ocean_grid(ocean_internalstate%ptr%ocean_state_type_ptr, ocean_grid)
     call outputlog_init(gcomp, mclock, ocean_grid, rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     first_time = .false.
 
   endif
