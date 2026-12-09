@@ -43,13 +43,13 @@ type, public :: file_dye_tracer_CS ; private
   !> Descriptions and metadata for tracers
   type(vardesc), allocatable :: tr_desc(:)
 
-  !> Array of tracers
+  !> Array of tracers [conc]
   real, pointer :: tr(:,:,:,:) => NULL()
 
-  !> Array of tracer source fields
+  !> Array of tracer source fields added each timestep [conc]
   real, pointer :: tr_source(:,:,:,:) => NULL()
 
-  !> Array of non-zero source points
+  !> Tracer source mask (0 where replaced, 1 where added to) [nondim]
   real, pointer :: tr_mask(:,:,:,:) => NULL()
 
   !> Whether the tracer is accumulated in the source region
@@ -86,7 +86,7 @@ function register_file_dye_tracer(HI, GV, US, param_file, CS, tr_Reg, restart_CS
   character(len=40) :: mdl = "file_dyes"
   character(len=48) :: var_name, desc_name
 #include "version_variable.h"
-  real, pointer :: tr_ptr(:,:,:) => NULL()
+  real, pointer :: tr_ptr(:,:,:) => NULL() ! A pointer to one of the tracers [conc]
   integer :: m
   integer :: isd, ied, jsd, jed, nz
   isd = HI%isd ; ied = HI%ied ; jsd = HI%jsd ; jed = HI%jed ; nz = GV%ke
@@ -215,7 +215,7 @@ subroutine file_dye_tracer_column_physics(h_old, h_new, ea, eb, fluxes, dt, G, G
 
   integer :: m
   integer :: is, ie, js, je, nz
-  real, dimension(SZI_(G),SZJ_(G),SZK_(GV)) :: h_work
+  real, dimension(SZI_(G),SZJ_(G),SZK_(GV)) :: h_work ! Used so that h can be modified [H ~> m or kg m-2]
 
   is = G%isc ; ie = G%iec ; js = G%jsc ; je = G%jec ; nz = GV%ke
 
