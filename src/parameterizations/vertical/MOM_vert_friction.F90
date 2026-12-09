@@ -708,10 +708,13 @@ subroutine vertvisc(u, v, h, forces, visc, dt, OBC, ADp, CDp, G, GV, US, CS, &
         enddo
       endif
     enddo ; enddo
+  elseif (CS%OBC_stress_bug) then
+    do j=G%jsc,G%jec ; do I=Isq,Ieq
+      surface_stress(I,j) = dt_Rho0 * (G%mask2dCu(I,j)*forces%taux(I,j))
+    enddo ; enddo
   else
     do j=G%jsc,G%jec ; do I=Isq,Ieq
-      stress_mask = G%OBCmaskCu(I,j) ; if (CS%OBC_stress_bug) stress_mask = G%mask2dCu(I,j)
-      surface_stress(I,j) = dt_Rho0 * (stress_mask*forces%taux(I,j))
+      surface_stress(I,j) = dt_Rho0 * (G%OBCmaskCu(I,j)*forces%taux(I,j))
     enddo ; enddo
   endif
 
@@ -932,10 +935,13 @@ subroutine vertvisc(u, v, h, forces, visc, dt, OBC, ADp, CDp, G, GV, US, CS, &
         enddo
       endif
     enddo ; enddo
+  elseif (CS%OBC_stress_bug) then
+    do J=Jsq,Jeq ; do i=is,ie
+      surface_stress(i,J) = dt_Rho0 * (G%mask2dCv(i,J) * forces%tauy(i,J))
+    enddo ; enddo
   else
     do J=Jsq,Jeq ; do i=is,ie
-      stress_mask = G%OBCmaskCv(i,J) ; if (CS%OBC_stress_bug) stress_mask = G%mask2dCv(i,J)
-      surface_stress(i,J) = dt_Rho0 * (stress_mask * forces%tauy(i,J))
+      surface_stress(i,J) = dt_Rho0 * (G%OBCmaskCv(i,J) * forces%tauy(i,J))
     enddo ; enddo
   endif
 
