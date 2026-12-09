@@ -89,7 +89,9 @@ subroutine thickness_weighted_variance_flux_divergence(G, GV, Tr, uhtr, vhtr, Id
   ! Local variables
   integer :: is, ie, js, je, nz                           ! Grid cell centre and layer indexes
   integer :: i, j, k                                      ! Counters
-  real :: east, west, north, south                        ! east, west, north and south faces of h point
+  real :: east, west, north, south                        ! Tracer variance fluxes through the east, west,
+                                                          ! north and south faces of an h-point
+                                                          ! [CU2 H L2 T-1 ~> conc2 m3 s-1 or conc2 kg s-1]
   real, dimension(SZIB_(G),SZJ_(G),SZK_(GV)) :: x_upwind  ! Zonal upwind values for tracer [CU ~> conc]
   real, dimension(SZI_(G),SZJB_(G),SZK_(GV)) :: y_upwind  ! Meridional upwind values for tracer [CU ~> conc]
 
