@@ -39,6 +39,8 @@ public :: coupler_bcs_register_restarts, coupler_bcs_save_restart, coupler_bcs_r
 public :: coupler_bcs_get_cmeps_mapping
 
 character(len=*), parameter      :: mod_name = 'mom_cap_fms_coupler_bcs'
+
+!> A negligibly small number that is added to denominators to avoid division by zero [various]
 real, parameter                  :: epsln=1.0e-30
 
 !> The name root of the restart files that hold the FMS coupler_bc_type ocean surface fields.
@@ -75,7 +77,7 @@ end type coupler_bcs_CS
 
 contains
 
-!> \brief Define the FMS coupler boundary conditions from the field table.  This must be called
+!> Define the FMS coupler boundary conditions from the field table.  This must be called
 !! before the tracer packages are registered, because a package that registers a coupler flux of
 !! its own needs the flux types that this defines to exist already.
 !!
@@ -309,7 +311,7 @@ subroutine coupler_bcs_save_restart(CS, G, Time, directory, time_stamped, name_p
 
 end subroutine coupler_bcs_save_restart
 
-!> \brief Return the mapping from an FMS coupler boundary condition to the CMEPS field that
+!> Return the mapping from an FMS coupler boundary condition to the CMEPS field that
 !! provides its input. Returns both the standard_name of that field, and the factor that converts
 !! it into the units that the flux calculation expects. The standard_name is an empty string if
 !! the coupler does not provide the field. Depending on the flux type, that input is an
@@ -341,7 +343,7 @@ subroutine coupler_bcs_get_cmeps_mapping(name, stdname, scale)
 
 end subroutine coupler_bcs_get_cmeps_mapping
 
-!> \brief Calculate the FMS coupler_bc_type ocean tracer fluxes. Units should be mol/m^2/s.
+!> Calculate the FMS coupler_bc_type ocean tracer fluxes. Units should be mol/m^2/s.
 !! Upward flux is positive.
 !!
 !! This routine was copied from FMScoupler at
@@ -350,12 +352,13 @@ end subroutine coupler_bcs_get_cmeps_mapping
 !! - Operate on 2D inputs, rather than 1D
 !! - Add calculation for 'air_sea_deposition' taken from
 !!   https://github.com/NOAA-GFDL/FMScoupler/blob/6442d38/full/atmos_ocean_dep_fluxes_calc.F90
-!! - Multiply fluxes by ice_fraction input, rather than masking based on seawater input
+!! - Multiply fluxes by (1 - ice_fraction), rather than masking based on seawater input
 !! - Use MOM over FMS modules where easy to do so
 !! - Make tsurf input optional, as it is only used by a few implementations
 !! - Use ind_runoff rather than ind_deposition in runoff flux calculation (note, their
 !!   values are equal)
 !! - Rename gas_fields_ice to gas_fields_ocn
+!! - Add/fix descriptions and units following MOM6 guidelines
 subroutine atmos_ocean_fluxes_calc(gas_fields_atm, gas_fields_ocn, gas_fluxes,&
   ice_fraction, isc, iec, jsc, jec, tsurf, ustar, cd_m)
   type(coupler_2d_bc_type), intent(in)     :: gas_fields_atm ! fields in atm
@@ -368,6 +371,7 @@ subroutine atmos_ocean_fluxes_calc(gas_fields_atm, gas_fields_ocn, gas_fluxes,&
       !< Structure containing the gas fluxes between the atmosphere and the ocean and
       !! parameters related to the calculation of these fluxes.
   real, intent(in)                         :: ice_fraction(isc:iec,jsc:jec) !< sea ice fraction
+                                                                            !! [nondim]
   integer, intent(in)                      :: isc !< The start i-index of cell centers within
                                                   !! the computational domain
   integer, intent(in)                      :: iec !< The end i-index of cell centers within the
@@ -376,23 +380,23 @@ subroutine atmos_ocean_fluxes_calc(gas_fields_atm, gas_fields_ocn, gas_fluxes,&
                                                   !! the computational domain
   integer, intent(in)                      :: jec !< The end j-index of cell centers within the
                                                   !! computational domain
-  real, intent(in), optional               :: tsurf(isc:iec,jsc:jec) !< surface temperature
+  real, intent(in), optional               :: tsurf(isc:iec,jsc:jec) !< surface temperature [K]
   real, intent(in), optional               :: ustar(isc:iec,jsc:jec) !< friction velocity, not
-                                                                      !! used
+                                                                      !! used [m s-1]
   real, intent(in), optional               :: cd_m (isc:iec,jsc:jec) !< drag coefficient, not
-                                                                      !! used
+                                                                      !! used [nondim]
 
   ! local variables
   character(len=*), parameter   :: sub_name = 'atmos_ocean_fluxes_calc'
   character(len=*), parameter   :: error_header =&
       & '==>Error from ' // trim(mod_name) // '(' // trim(sub_name) // '):'
-  real, parameter                         :: permeg=1.0e-6
+  real, parameter                         :: permeg=1.0e-6 ! Conversion factor from uatm to atm [atm uatm-1]
 
   integer                                 :: n
   integer                                 :: i
   integer                                 :: j
-  real, dimension(:,:), allocatable       :: kw
-  real, dimension(:,:), allocatable       :: cair
+  real, dimension(:,:), allocatable       :: kw   ! The gas transfer (piston) velocity [m s-1]
+  real, dimension(:,:), allocatable       :: cair ! The seawater concentration in equilibrium with the air [mol m-3]
   character(len=128)                      :: error_string
 
   ! Return if no fluxes to be calculated
@@ -617,7 +621,7 @@ subroutine atmos_ocean_fluxes_calc(gas_fields_atm, gas_fields_ocn, gas_fluxes,&
   endif
 end subroutine  atmos_ocean_fluxes_calc
 
-!> Calculate \f$k_w\f$
+!> Calculate \f$k_w\f$, the gas transfer (piston) velocity [m s-1]
 !!
 !! Taken from Johnson, Ocean Science, 2010. (http://doi.org/10.5194/os-6-913-2010)
 !!
@@ -642,22 +646,27 @@ end subroutine  atmos_ocean_fluxes_calc
 !!
 !! This routine was copied from FMScoupler at
 !! https://github.com/NOAA-GFDL/FMScoupler/blob/6442d38/full/atmos_ocean_fluxes_calc.F90
+!! and subsequently modified in the following ways:
+!! - Add/fix descriptions and units following MOM6 guidelines
 real function calc_kw(tk, p, u10, h, vb, mw, sc_w, ustar, cd_m)
-  real, intent(in) :: tk !< temperature at surface in kelvin
-  real, intent(in) :: p !< pressure at surface in pa
-  real, intent(in) :: u10 !< wind speed at 10m above the surface in m/s
-  real, intent(in) :: h !< Henry's law constant (\f$H=c_sg/C_sl\f$) (unitless)
-  real, intent(in) :: vb !< Molar volume
-  real, intent(in) :: mw !< molecular weight (g/mol)
-  real, intent(in) :: sc_w
-  real, intent(in), optional :: ustar !< Friction velocity (m/s).  If not provided,
-                                      !! ustar = \f$u_{10} \sqrt{C_D}\f$.
+  real, intent(in) :: tk !< temperature at surface [K]
+  real, intent(in) :: p !< pressure at surface [Pa]
+  real, intent(in) :: u10 !< wind speed at 10m above the surface [m s-1]
+  real, intent(in) :: h !< Henry's law constant (\f$H=c_sg/C_sl\f$) [nondim]
+  real, intent(in) :: vb !< Molar volume [cm3 mol-1]
+  real, intent(in) :: mw !< molecular weight [g mol-1]
+  real, intent(in) :: sc_w !< Schmidt number of the gas in seawater [nondim]
+  real, intent(in), optional :: ustar !< Friction velocity.  If not provided,
+                                      !! ustar = \f$u_{10} \sqrt{C_D}\f$ [m s-1]
   real, intent(in), optional :: cd_m !< Drag coefficient (\f$C_D\f$).  Used only if
                                       !! ustar is provided.
                                       !! If ustar is not provided,
                                       !! cd_m = \f$6.1 \times 10^{-4} + 0.63 \times 10^{-4} *u_10\f$
+                                      !! [nondim]
 
-  real :: ra,rl,tc
+  real :: ra ! The resistance to transfer in the gas phase [s m-1]
+  real :: rl ! The resistance to transfer in the liquid phase [s m-1]
+  real :: tc ! The surface temperature [degC]
 
   tc = tk-273.15
   ra = 1./max(h*calc_ka(tc,p,mw,vb,u10,ustar,cd_m),epsln)
@@ -665,27 +674,31 @@ real function calc_kw(tk, p, u10, h, vb, mw, sc_w, ustar, cd_m)
   calc_kw = 1./max(ra+rl,epsln)
 end function calc_kw
 
-!> Calculate \f$k_a\f$
+!> Calculate \f$k_a\f$, the gas-phase transfer velocity [m s-1]
 !!
 !! See calc_kw
 !!
 !! This routine was copied from FMScoupler at
 !! https://github.com/NOAA-GFDL/FMScoupler/blob/6442d38/full/atmos_ocean_fluxes_calc.F90
+!! and subsequently modified in the following ways:
+!! - Add/fix descriptions and units following MOM6 guidelines
 real function calc_ka(t, p, mw, vb, u10, ustar, cd_m)
-  real, intent(in) :: t !< temperature at surface in C
-  real, intent(in) :: p !< pressure at surface in pa
-  real, intent(in) :: mw !< molecular weight (g/mol)
-  real, intent(in) :: vb !< molar volume
-  real, intent(in) :: u10 !< wind speed at 10m above the surface in m/s
-  real, intent(in), optional :: ustar !< Friction velocity (m/s).  If not provided,
-                                      !! ustar = \f$u_{10} \sqrt{C_D}\f$.
+  real, intent(in) :: t !< temperature at surface [degC]
+  real, intent(in) :: p !< pressure at surface [Pa]
+  real, intent(in) :: mw !< molecular weight [g mol-1]
+  real, intent(in) :: vb !< molar volume [cm3 mol-1]
+  real, intent(in) :: u10 !< wind speed at 10m above the surface [m s-1]
+  real, intent(in), optional :: ustar !< Friction velocity.  If not provided,
+                                      !! ustar = \f$u_{10} \sqrt{C_D}\f$ [m s-1]
   real, intent(in), optional :: cd_m !< Drag coefficient (\f$C_D\f$).  Used only if
                                       !! ustar is provided.
                                       !! If ustar is not provided,
                                       !! cd_m = \f$6.1 \times 10^{-4} + 0.63 \times 10^{-4} *u_10\f$
+                                      !! [nondim]
 
-  real             :: sc
-  real             :: ustar_t, cd_m_t
+  real             :: sc      ! The Schmidt number of the gas in air [nondim]
+  real             :: ustar_t ! The friction velocity that is used [m s-1]
+  real             :: cd_m_t  ! The drag coefficient that is used [nondim]
 
   if (.not. present(ustar)) then
     !drag coefficient
@@ -700,52 +713,61 @@ real function calc_ka(t, p, mw, vb, u10, ustar, cd_m)
   calc_ka = 1e-3+ustar_t/(13.3*sqrt(sc)+1/sqrt(cd_m_t)-5.+log(sc)/(2.*vonkarm))
 end function calc_ka
 
-!> Calculate \f$k_l\f$
+!> Calculate \f$k_l\f$, the liquid-phase transfer velocity [m s-1]
 !!
 !! See calc_kw, and Nightingale, Global Biogeochemical Cycles, 2000
 !! (https://doi.org/10.1029/1999GB900091)
 !!
 !! This routine was copied from FMScoupler at
 !! https://github.com/NOAA-GFDL/FMScoupler/blob/6442d38/full/atmos_ocean_fluxes_calc.F90
+!! and subsequently modified in the following ways:
+!! - Add/fix descriptions and units following MOM6 guidelines
 real function calc_kl(t, v, sc)
-  real, intent(in) :: t !< temperature at surface in C
-  real, intent(in) :: v !< wind speed at surface in m/s
-  real, intent(in) :: sc
+  real, intent(in) :: t !< temperature at surface, not used [degC]
+  real, intent(in) :: v !< wind speed at 10m above the surface [m s-1]
+  real, intent(in) :: sc !< Schmidt number of the gas in seawater [nondim]
 
   calc_kl = (((0.222*v**2)+0.333*v)*(max(sc,epsln)/600.)**(-0.5))/(100.*3600.)
 end function calc_kl
 
-!> Schmidt number of the gas in air
+!> Schmidt number of the gas in air [nondim]
 !!
 !! This routine was copied from FMScoupler at
 !! https://github.com/NOAA-GFDL/FMScoupler/blob/6442d38/full/atmos_ocean_fluxes_calc.F90
+!! and subsequently modified in the following ways:
+!! - Add/fix descriptions and units following MOM6 guidelines
 real function schmidt_g(t, p, mw, vb)
-  real, intent(in) :: t !< temperature at surface in C
-  real, intent(in) :: p !< pressure at surface in pa
-  real, intent(in) :: mw !< molecular weight (g/mol)
-  real, intent(in) :: vb !< molar volume
+  real, intent(in) :: t !< temperature at surface [degC]
+  real, intent(in) :: p !< pressure at surface [Pa]
+  real, intent(in) :: mw !< molecular weight [g mol-1]
+  real, intent(in) :: vb !< molar volume [cm3 mol-1]
 
-  real :: d,v
+  real :: d ! The diffusivity of the gas in air [m2 s-1]
+  real :: v ! The kinematic viscosity of air [m2 s-1]
 
   d = d_air(t,p,mw,vb)
   v = v_air(t)
   schmidt_g = v / d
 end function schmidt_g
 
-!> From Fuller, Industrial & Engineering Chemistry (https://doi.org/10.1021/ie50677a007)
+!> Diffusivity of the gas in air [m2 s-1]
+!!
+!! From Fuller, Industrial & Engineering Chemistry (https://doi.org/10.1021/ie50677a007)
 !!
 !! This routine was copied from FMScoupler at
 !! https://github.com/NOAA-GFDL/FMScoupler/blob/6442d38/full/atmos_ocean_fluxes_calc.F90
+!! and subsequently modified in the following ways:
+!! - Add/fix descriptions and units following MOM6 guidelines
 real function d_air(t, p, mw, vb)
-  real, intent(in) :: t  !< temperature in c
-  real, intent(in) :: p  !< pressure in pa
-  real, intent(in) :: mw !< molecular weight (g/mol)
-  real, intent(in) :: vb !< diffusion coefficient (\f$cm3/mol\f$)
+  real, intent(in) :: t  !< temperature [degC]
+  real, intent(in) :: p  !< pressure [Pa]
+  real, intent(in) :: mw !< molecular weight [g mol-1]
+  real, intent(in) :: vb !< molar volume [cm3 mol-1]
 
-  real, parameter :: ma = 28.97d0 !< molecular weight air in g/mol
-  real, parameter :: va = 20.1d0  !< diffusion volume for air (\f$cm^3/mol\f$)
+  real, parameter :: ma = 28.97d0 !< molecular weight of air [g mol-1]
+  real, parameter :: va = 20.1d0  !< diffusion volume for air [cm3 mol-1]
 
-  real            :: pa
+  real            :: pa ! The surface pressure, converted to atmospheres [atm]
 
   ! convert p to atm
   pa = 9.8692d-6*p
@@ -755,42 +777,50 @@ real function d_air(t, p, mw, vb)
   d_air = d_air * 1d-4
 end function d_air
 
-!> kinematic viscosity in air
+!> Density of air [kg m-3]
 !!
 !! This routine was copied from FMScoupler at
 !! https://github.com/NOAA-GFDL/FMScoupler/blob/6442d38/full/atmos_ocean_fluxes_calc.F90
+!! and subsequently modified in the following ways:
+!! - Add/fix descriptions and units following MOM6 guidelines
 real function p_air(t)
-  real, intent(in) :: t
+  real, intent(in) :: t !< temperature [degC]
 
-  real, parameter :: sd_0 = 1.293393662d0,&
-      & sd_1 = -5.538444326d-3,&
-      & sd_2 = 3.860201577d-5,&
-      & sd_3 = -5.2536065d-7
+  ! Coefficients of a cubic fit of the density of air as a function of temperature in degC
+  real, parameter :: sd_0 = 1.293393662d0,&   ! [kg m-3]
+      & sd_1 = -5.538444326d-3,&              ! [kg m-3 degC-1]
+      & sd_2 = 3.860201577d-5,&               ! [kg m-3 degC-2]
+      & sd_3 = -5.2536065d-7                  ! [kg m-3 degC-3]
   p_air = sd_0+(sd_1*t)+(sd_2*t**2)+(sd_3*t**3)
 end function p_air
 
-!> Kinematic viscosity in air (\f$m^2/s\f$
+!> Kinematic viscosity in air [m2 s-1]
 !!
 !! This routine was copied from FMScoupler at
 !! https://github.com/NOAA-GFDL/FMScoupler/blob/6442d38/full/atmos_ocean_fluxes_calc.F90
+!! and subsequently modified in the following ways:
+!! - Add/fix descriptions and units following MOM6 guidelines
 real function v_air(t)
-  real, intent(in) :: t !< temperature in C
+  real, intent(in) :: t !< temperature [degC]
   v_air = n_air(t)/p_air(t)
 end function v_air
 
-!> dynamic viscosity in air
+!> Dynamic viscosity in air [Pa s]
 !!
 !! This routine was copied from FMScoupler at
 !! https://github.com/NOAA-GFDL/FMScoupler/blob/6442d38/full/atmos_ocean_fluxes_calc.F90
+!! and subsequently modified in the following ways:
+!! - Add/fix descriptions and units following MOM6 guidelines
 real function n_air(t)
-  real, intent(in) :: t !< temperature in C
+  real, intent(in) :: t !< temperature [degC]
 
-  real, parameter :: sv_0 = 1.715747771d-5,&
-      & sv_1 = 4.722402075d-8,&
-      & sv_2 = -3.663027156d-10,&
-      & sv_3 = 1.873236686d-12,&
-      & sv_4 = -8.050218737d-14
-  ! in n.s/m^2 (pa.s)
+  ! Coefficients of a quartic fit of the dynamic viscosity of air as a function of
+  ! temperature in degC
+  real, parameter :: sv_0 = 1.715747771d-5,&  ! [Pa s]
+      & sv_1 = 4.722402075d-8,&               ! [Pa s degC-1]
+      & sv_2 = -3.663027156d-10,&             ! [Pa s degC-2]
+      & sv_3 = 1.873236686d-12,&              ! [Pa s degC-3]
+      & sv_4 = -8.050218737d-14               ! [Pa s degC-4]
   n_air = sv_0+(sv_1*t)+(sv_2*t**2)+(sv_3*t**3)+(sv_4*t**4)
 end function n_air
 
