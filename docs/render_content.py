@@ -262,9 +262,14 @@ def render_guides(rst_dir, warning_stream, html_dir=None, *, api_reader=None):
                 shutil.copyfile(original, destination)
         # Use the ordinary HTML5 writer without global role/directive registrations.
         writer = Writer()
+        # publish_from_doctree replaces the parser settings. Docutils 0.23.1
+        # checks file insertion permission when embedding SVG call graphs.
+        writer_settings = {
+            **settings,
+            'file_insertion_enabled': document.settings.file_insertion_enabled,
+            'image_loading': 'embed' if name not in manual_pages else 'link',
+        }
         with contextlib.chdir(rst_dir):
-            publish_from_doctree(document, writer=writer,
-                                 settings_overrides={**settings, 'image_loading': 'embed'
-                                                     if name not in manual_pages else 'link'})
+            publish_from_doctree(document, writer=writer, settings_overrides=writer_settings)
         bodies[name] = writer.parts['html_body']
     return bodies
