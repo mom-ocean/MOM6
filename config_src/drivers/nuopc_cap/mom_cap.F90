@@ -139,11 +139,11 @@ type fld_list_type
   integer :: ungridded_ubound = 0
 end type fld_list_type
 
-integer,parameter    :: fldsMax = 100
+integer, parameter   :: fldsMax = 100
 integer              :: fldsToOcn_num = 0
-type (fld_list_type) :: fldsToOcn(fldsMax)
+type(fld_list_type)  :: fldsToOcn(fldsMax)
 integer              :: fldsFrOcn_num = 0
-type (fld_list_type) :: fldsFrOcn(fldsMax)
+type(fld_list_type)  :: fldsFrOcn(fldsMax)
 
 integer              :: dbug = 0
 integer              :: import_slice = 1
@@ -164,7 +164,7 @@ character(len=128)   :: scalar_field_name = ''
 integer              :: scalar_field_count = 0
 integer              :: scalar_field_idx_grid_nx = 0
 integer              :: scalar_field_idx_grid_ny = 0
-character(len=*),parameter :: u_FILE_u = &
+character(len=*), parameter :: u_FILE_u = &
      __FILE__
 
 #ifdef CESMCOUPLED
@@ -195,36 +195,36 @@ subroutine SetServices(gcomp, rc)
   integer, intent(out) :: rc    !< return code
 
   ! local variables
-  character(len=*),parameter  :: subname='(MOM_cap:SetServices)'
+  character(len=*), parameter :: subname = '(MOM_cap:SetServices)'
 
   type(ESMF_VM)               :: vm
 
   rc = ESMF_SUCCESS
 
   call ESMF_GridCompGet(gcomp, vm=vm, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   call ESMF_VMGet(vm, localpet=localPet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   if (localPet == 0) call cap_profiling_init()
   if (localPet == 0) call cap_profiling("mom", "SetServices", "B")
 
   ! the NUOPC model component will register the generic methods
   call NUOPC_CompDerive(gcomp, model_routine_SS, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   ! switching to IPD versions
   call ESMF_GridCompSetEntryPoint(gcomp, ESMF_METHOD_INITIALIZE, &
     userRoutine=InitializeP0, phase=0, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   ! set entry point for methods that require specific implementation
   call NUOPC_CompSetEntryPoint(gcomp, ESMF_METHOD_INITIALIZE, &
     phaseLabelList=(/"IPDv03p1"/), userRoutine=InitializeAdvertise, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   call NUOPC_CompSetEntryPoint(gcomp, ESMF_METHOD_INITIALIZE, &
     phaseLabelList=(/"IPDv03p3"/), userRoutine=InitializeRealize, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   !------------------
   ! attach specializing method(s)
@@ -232,21 +232,21 @@ subroutine SetServices(gcomp, rc)
 
   call NUOPC_CompSpecialize(gcomp, specLabel=model_label_DataInitialize, &
     specRoutine=DataInitialize, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call NUOPC_CompSpecialize(gcomp, specLabel=model_label_Advance, &
     specRoutine=ModelAdvance, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call ESMF_MethodRemove(gcomp, label=model_label_SetRunClock, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   call NUOPC_CompSpecialize(gcomp, specLabel=model_label_SetRunClock, &
        specRoutine=ModelSetRunClock, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call NUOPC_CompSpecialize(gcomp, specLabel=model_label_Finalize, &
        specRoutine=ocean_model_finalize, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   if (localPet == 0) call cap_profiling("mom", "SetServices", "E")
 
@@ -274,7 +274,7 @@ subroutine InitializeP0(gcomp, importState, exportState, clock, rc)
   logical                     :: isPresent, isSet
   integer                     :: iostat
   character(len=64)           :: value, logmsg
-  character(len=*),parameter  :: subname='(MOM_cap:InitializeP0)'
+  character(len=*), parameter :: subname = '(MOM_cap:InitializeP0)'
   type(ESMF_VM)               :: vm
 
   rc = ESMF_SUCCESS
@@ -284,13 +284,13 @@ subroutine InitializeP0(gcomp, importState, exportState, clock, rc)
   ! Switch to IPDv03 by filtering all other phaseMap entries
   call NUOPC_CompFilterPhaseMap(gcomp, ESMF_METHOD_INITIALIZE, &
        acceptStringList=(/"IPDv03p"/), rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   write_diagnostics = .false.
   call NUOPC_CompAttributeGet(gcomp, name="DumpFields", value=value, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
-  if (isPresent .and. isSet) write_diagnostics=(trim(value)=="true")
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
+  if (isPresent .and. isSet) write_diagnostics = (trim(value) == "true")
 
   write(logmsg,*) write_diagnostics
   call ESMF_LogWrite('MOM_cap:DumpFields = '//trim(logmsg), ESMF_LOGMSG_INFO)
@@ -298,37 +298,37 @@ subroutine InitializeP0(gcomp, importState, exportState, clock, rc)
   write_runtimelog = .false.
   call NUOPC_CompAttributeGet(gcomp, name="RunTimeLog", value=value, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
-  if (isPresent .and. isSet) write_runtimelog=(trim(value)=="true")
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
+  if (isPresent .and. isSet) write_runtimelog = (trim(value) == "true")
   write(logmsg,*) write_runtimelog
   call ESMF_LogWrite('MOM_cap:RunTimeLog = '//trim(logmsg), ESMF_LOGMSG_INFO)
 
   overwrite_timeslice = .false.
   call NUOPC_CompAttributeGet(gcomp, name="OverwriteSlice", value=value, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
-  if (isPresent .and. isSet) overwrite_timeslice=(trim(value)=="true")
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
+  if (isPresent .and. isSet) overwrite_timeslice = (trim(value) == "true")
   write(logmsg,*) overwrite_timeslice
   call ESMF_LogWrite('MOM_cap:OverwriteSlice = '//trim(logmsg), ESMF_LOGMSG_INFO)
 
   profile_memory = .false.
   call NUOPC_CompAttributeGet(gcomp, name="ProfileMemory", value=value, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
-  if (isPresent .and. isSet) profile_memory=(trim(value)=="true")
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
+  if (isPresent .and. isSet) profile_memory = (trim(value) == "true")
   write(logmsg,*) profile_memory
   call ESMF_LogWrite('MOM_cap:ProfileMemory = '//trim(logmsg), ESMF_LOGMSG_INFO)
 
   grid_attach_area = .false.
   call NUOPC_CompAttributeGet(gcomp, name="GridAttachArea", value=value, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
-  if (isPresent .and. isSet) grid_attach_area=(trim(value)=="true")
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
+  if (isPresent .and. isSet) grid_attach_area = (trim(value) == "true")
   write(logmsg,*) grid_attach_area
   call ESMF_LogWrite('MOM_cap:GridAttachArea = '//trim(logmsg), ESMF_LOGMSG_INFO)
 
   call NUOPC_CompAttributeGet(gcomp, name='dbug_flag', value=value, isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   if (isPresent .and. isSet) then
     read(value,*) dbug
   endif
@@ -338,7 +338,7 @@ subroutine InitializeP0(gcomp, importState, exportState, clock, rc)
   scalar_field_name = ""
   call NUOPC_CompAttributeGet(gcomp, name="ScalarFieldName", value=value, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   if (isPresent .and. isSet) then
     scalar_field_name = trim(value)
     call ESMF_LogWrite('MOM_cap:ScalarFieldName = '//trim(scalar_field_name), ESMF_LOGMSG_INFO)
@@ -347,7 +347,7 @@ subroutine InitializeP0(gcomp, importState, exportState, clock, rc)
   scalar_field_count = 0
   call NUOPC_CompAttributeGet(gcomp, name="ScalarFieldCount", value=value, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   if (isPresent .and. isSet) then
     read(value, *, iostat=iostat) scalar_field_count
     if (iostat /= 0) then
@@ -363,7 +363,7 @@ subroutine InitializeP0(gcomp, importState, exportState, clock, rc)
   scalar_field_idx_grid_nx = 0
   call NUOPC_CompAttributeGet(gcomp, name="ScalarFieldIdxGridNX", value=value, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   if (isPresent .and. isSet) then
     read(value, *, iostat=iostat) scalar_field_idx_grid_nx
     if (iostat /= 0) then
@@ -379,7 +379,7 @@ subroutine InitializeP0(gcomp, importState, exportState, clock, rc)
   scalar_field_idx_grid_ny = 0
   call NUOPC_CompAttributeGet(gcomp, name="ScalarFieldIdxGridNY", value=value, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   if (isPresent .and. isSet) then
     read(value, *, iostat=iostat) scalar_field_idx_grid_ny
     if (iostat /= 0) then
@@ -395,24 +395,24 @@ subroutine InitializeP0(gcomp, importState, exportState, clock, rc)
   use_coldstart = .true.
   call NUOPC_CompAttributeGet(gcomp, name="use_coldstart", value=value, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
-  if (isPresent .and. isSet) use_coldstart=(trim(value)=="true")
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
+  if (isPresent .and. isSet) use_coldstart = (trim(value) == "true")
   write(logmsg,*) use_coldstart
   call ESMF_LogWrite('MOM_cap:use_coldstart = '//trim(logmsg), ESMF_LOGMSG_INFO)
 
   set_missing_stks_to_zero = .false.
   call NUOPC_CompAttributeGet(gcomp, name="set_missing_stks_to_zero", value=value, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
-  if (isPresent .and. isSet) set_missing_stks_to_zero=(trim(value)=="true")
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
+  if (isPresent .and. isSet) set_missing_stks_to_zero = (trim(value) == "true")
   write(logmsg,*) set_missing_stks_to_zero
   call ESMF_LogWrite('MOM_cap:set_missing_stks_to_zero = '//trim(logmsg), ESMF_LOGMSG_INFO)
 
   use_mommesh = .true.
   call NUOPC_CompAttributeGet(gcomp, name="use_mommesh", value=value, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
-  if (isPresent .and. isSet) use_mommesh=(trim(value)=="true")
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
+  if (isPresent .and. isSet) use_mommesh = (trim(value) == "true")
   write(logmsg,*) use_mommesh
   call ESMF_LogWrite('MOM_cap:use_mommesh = '//trim(logmsg), ESMF_LOGMSG_INFO)
 
@@ -429,17 +429,17 @@ subroutine InitializeP0(gcomp, importState, exportState, clock, rc)
 
   call NUOPC_CompAttributeGet(gcomp, name="use_cdeps_inline", value=value, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
-  if (isPresent .and. isSet) use_cdeps_inline=(trim(value)=="true")
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
+  if (isPresent .and. isSet) use_cdeps_inline = (trim(value) == "true")
   write(logmsg,*) use_cdeps_inline
   call ESMF_LogWrite('MOM_cap:use_cdeps_inline = '//trim(logmsg), ESMF_LOGMSG_INFO)
 
   ! Read end of run restart config option
   call NUOPC_CompAttributeGet(gcomp, name="write_restart_at_endofrun", value=value, &
                               isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   if (isPresent .and. isSet) then
-     if (trim(value) .eq. '.true.') restart_eor = .true.
+    if (trim(value) .eq. '.true.') restart_eor = .true.
   endif
 
   if (localPet == 0) call cap_profiling("mom", "InitializeP0", "E")
@@ -467,8 +467,8 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
   type(ESMF_VM)                          :: vm
   type(ESMF_Time)                        :: MyTime
   type(ESMF_TimeInterval)                :: TINT
-  type (ocean_public_type),      pointer :: ocean_public => NULL()
-  type (ocean_state_type),       pointer :: ocean_state => NULL()
+  type(ocean_public_type),       pointer :: ocean_public => NULL()
+  type(ocean_state_type),        pointer :: ocean_state => NULL()
   type(ice_ocean_boundary_type), pointer :: Ice_ocean_boundary => NULL()
   type(ocean_internalstate_wrapper)      :: ocean_internalstate
   type(ocean_grid_type),         pointer :: ocean_grid => NULL()
@@ -479,10 +479,10 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
   type(time_type)                        :: Time_restart
   type(time_type)                        :: DT
   integer                                :: DT_OCEAN
-  integer                                :: isc,iec,jsc,jec
-  integer                                :: year=0, month=0, day=0, hour=0, minute=0, second=0
+  integer                                :: isc, iec, jsc, jec
+  integer                                :: year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0
   integer                                :: mpi_comm_mom
-  integer                                :: i,n
+  integer                                :: i, n
   character(len=256)                     :: stdname, shortname
   character(len=128)                     :: bc_name ! The name of an FMS coupler boundary condition
   character(len=32)                      :: starttype            ! model start type
@@ -502,13 +502,13 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
   character(len=512)                     :: restartfile          ! Path/Name of restart file
   character(len=2048)                    :: restartfiles         ! Path/Name of restart files
                                                                  ! (same as restartfile if single restart file)
-  character(len=*), parameter            :: subname='(MOM_cap:InitializeAdvertise)'
+  character(len=*), parameter            :: subname = '(MOM_cap:InitializeAdvertise)'
   character(len=32)                      :: calendar
   character(len=17)                      :: timestamp
   character(len=:), allocatable          :: rpointer_filename
   integer                                :: inst_index
   logical                                :: i2o_per_cat
-  logical                                :: found=.false.       ! rpointer inquiry
+  logical                                :: found = .false.     ! rpointer inquiry
   real(8)                                :: MPI_Wtime, timeiads
 !--------------------------------
 
@@ -529,29 +529,29 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
   ocean_internalstate%ptr%ocean_state_type_ptr        => ocean_state
 
   call ESMF_VMGetCurrent(vm, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call ESMF_VMGet(VM, mpiCommunicator=mpi_comm_mom, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call ESMF_ClockGet(CLOCK, currTIME=MyTime, TimeStep=TINT,  RC=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
-  call ESMF_TimeGet (MyTime, YY=YEAR, MM=MONTH, DD=DAY, H=HOUR, M=MINUTE, S=SECOND, RC=rc )
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  call ESMF_TimeGet(MyTime, YY=YEAR, MM=MONTH, DD=DAY, H=HOUR, M=MINUTE, S=SECOND, RC=rc)
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   CALL ESMF_TimeIntervalGet(TINT, S=DT_OCEAN, RC=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
 #ifdef CESMCOUPLED
   call get_component_instance(gcomp, inst_suffix, inst_index, rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   call ensemble_manager_init(inst_suffix)
 
   ! Default to appending dates to the restart pointer unless otherwise specified in NUOPC settings
   call NUOPC_CompAttributeGet(gcomp, name="restart_pointer_append_date", value=cvalue, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   if (isPresent .and. isSet) pointer_date = (trim(cvalue) .eq. ".true.")
 
   rpointer_filename = 'rpointer.ocn'//trim(inst_suffix)
@@ -569,15 +569,15 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
   if (localPet==0) then
     call NUOPC_CompAttributeGet(gcomp, name="diro", &
          isPresent=isPresentDiro, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     call NUOPC_CompAttributeGet(gcomp, name="logfile", &
          isPresent=isPresentLogfile, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     if (isPresentDiro .and. isPresentLogfile) then
       call NUOPC_CompAttributeGet(gcomp, name="diro", value=diro, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
       call NUOPC_CompAttributeGet(gcomp, name="logfile", value=logfile, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       if (cesm_coupled) then
         ! Multiinstance logfile name needs a correction
@@ -596,40 +596,40 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
   endif
   call shr_log_setLogUnit(stdout)
   call NUOPC_CompAttributeAdd(gcomp, (/"logunit"/), rc=rc)
-  if (chkerr(rc,__LINE__,u_FILE_u)) return
+  if (chkerr(rc, __LINE__, u_FILE_u)) return
   call NUOPC_CompAttributeSet(gcomp, "logunit", stdout, rc=rc)
-  if (chkerr(rc,__LINE__,u_FILE_u)) return
+  if (chkerr(rc, __LINE__, u_FILE_u)) return
   call MOM_infra_init(mpi_comm_mom)
 
   ! determine the calendar
   if (cesm_coupled) then
     call NUOPC_CompAttributeGet(gcomp, name="calendar", value=cvalue, &
          isPresent=isPresent, isSet=isSet, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     if (isPresent .and. isSet) then
       read(cvalue,*) calendar
       select case (trim(calendar))
         case ("NO_LEAP")
-          call set_calendar_type (NOLEAP)
+          call set_calendar_type(NOLEAP)
         case ("GREGORIAN")
-          call set_calendar_type (GREGORIAN)
+          call set_calendar_type(GREGORIAN)
         case default
           call ESMF_LogSetError(ESMF_RC_ARG_BAD, &
              msg=subname//": Calendar not supported in MOM6: "//trim(calendar), &
              line=__LINE__, file=__FILE__, rcToReturn=rc)
       end select
     else
-      call set_calendar_type (NOLEAP)
+      call set_calendar_type(NOLEAP)
     endif
 
   else
-    call set_calendar_type (JULIAN)
+    call set_calendar_type(JULIAN)
   endif
 
   ! this ocean connector will be driven at set interval
-  DT = set_time (DT_OCEAN, 0)
+  DT = set_time(DT_OCEAN, 0)
   ! get current time
-  time_start = set_date (YEAR,MONTH,DAY,HOUR,MINUTE,SECOND)
+  time_start = set_date(YEAR, MONTH, DAY, HOUR, MINUTE, SECOND)
 
   if (is_root_pe()) then
     write(stdout,*) subname//'current time: y,m,d-',year,month,day,'h,m,s=',hour,minute,second
@@ -637,12 +637,12 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
 
   ! get start/reference time
   call ESMF_ClockGet(CLOCK, refTime=MyTime, RC=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
-  call ESMF_TimeGet (MyTime, YY=YEAR, MM=MONTH, DD=DAY, H=HOUR, M=MINUTE, S=SECOND, RC=rc )
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  call ESMF_TimeGet(MyTime, YY=YEAR, MM=MONTH, DD=DAY, H=HOUR, M=MINUTE, S=SECOND, RC=rc)
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
-  time0 = set_date (YEAR,MONTH,DAY,HOUR,MINUTE,SECOND)
+  time0 = set_date(YEAR, MONTH, DAY, HOUR, MINUTE, SECOND)
 
   !-----------------
   ! optional input from cice columns due to ice thickness categories
@@ -654,7 +654,7 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
     ! In CESM, this xml variable is set by MOM_interface's buildnml script and by
     ! default it is false unless ICE_NCAT>0 and USE_MARBL_TRACERS=True
     call NUOPC_CompAttributeGet(gcomp, name='flds_i2o_per_cat', value=cvalue, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     read(cvalue,*) i2o_per_cat
     if (is_root_pe()) then
         write(stdout,*) 'i2o_per_cat = ',i2o_per_cat
@@ -664,7 +664,7 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
     ! by the ice component (default is 1)
     if (i2o_per_cat) then
       call NUOPC_CompAttributeGet(gcomp, name='ice_ncat', value=cvalue, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
       read(cvalue,*) Ice_ocean_boundary%ice_ncat
     endif
     if (is_root_pe()) then
@@ -679,7 +679,7 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
   starttype = ""
   call NUOPC_CompAttributeGet(gcomp, name='start_type', value=cvalue, &
        isPresent=isPresent, isSet=isSet, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   if (isPresent .and. isSet) then
     read(cvalue,*) starttype
   else
@@ -720,7 +720,7 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
     if (cesm_coupled) then
       call ESMF_LogWrite('MOM_cap: restart requested, using '//trim(rpointer_filename), ESMF_LOGMSG_WARNING)
       call ESMF_GridCompGet(gcomp, vm=vm, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       if (localPet == 0) then
         open(newunit=readunit, file=rpointer_filename, form='formatted', status='old', iostat=iostat)
@@ -750,7 +750,7 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
       endif
       ! broadcast attribute set on master task to all tasks
       call ESMF_VMBroadcast(vm, restartfiles, count=len(restartfiles), rootPet=0, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
     else
       call ESMF_LogWrite('MOM_cap: restart requested, use input.nml', ESMF_LOGMSG_WARNING)
     endif
@@ -771,59 +771,59 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
 
   call query_ocean_state(ocean_state, use_waves=use_waves, wave_method=wave_method, use_MARBL=use_MARBL)
 
-  allocate(Ice_ocean_boundary% u_flux (isc:iec,jsc:jec),          &
-           Ice_ocean_boundary% v_flux (isc:iec,jsc:jec),          &
-           Ice_ocean_boundary% t_flux (isc:iec,jsc:jec),          &
-           Ice_ocean_boundary% q_flux (isc:iec,jsc:jec),          &
-           Ice_ocean_boundary% salt_flux (isc:iec,jsc:jec),       &
-           Ice_ocean_boundary% lw_flux (isc:iec,jsc:jec),         &
-           Ice_ocean_boundary% sw_flux_vis_dir (isc:iec,jsc:jec), &
-           Ice_ocean_boundary% sw_flux_vis_dif (isc:iec,jsc:jec), &
-           Ice_ocean_boundary% sw_flux_nir_dir (isc:iec,jsc:jec), &
-           Ice_ocean_boundary% sw_flux_nir_dif (isc:iec,jsc:jec), &
-           Ice_ocean_boundary% lprec (isc:iec,jsc:jec),           &
-           Ice_ocean_boundary% fprec (isc:iec,jsc:jec),           &
-           Ice_ocean_boundary% seaice_melt_heat (isc:iec,jsc:jec),&
-           Ice_ocean_boundary% seaice_melt (isc:iec,jsc:jec),     &
-           Ice_ocean_boundary% mi (isc:iec,jsc:jec),              &
-           Ice_ocean_boundary% ice_fraction (isc:iec,jsc:jec),    &
-           Ice_ocean_boundary% u10_sqr (isc:iec,jsc:jec),         &
-           Ice_ocean_boundary% p (isc:iec,jsc:jec),               &
-           Ice_ocean_boundary% lrunoff (isc:iec,jsc:jec),         &
-           Ice_ocean_boundary% frunoff (isc:iec,jsc:jec),         &
+  allocate(Ice_ocean_boundary%u_flux(isc:iec,jsc:jec),          &
+           Ice_ocean_boundary%v_flux(isc:iec,jsc:jec),          &
+           Ice_ocean_boundary%t_flux(isc:iec,jsc:jec),          &
+           Ice_ocean_boundary%q_flux(isc:iec,jsc:jec),          &
+           Ice_ocean_boundary%salt_flux(isc:iec,jsc:jec),       &
+           Ice_ocean_boundary%lw_flux(isc:iec,jsc:jec),         &
+           Ice_ocean_boundary%sw_flux_vis_dir(isc:iec,jsc:jec), &
+           Ice_ocean_boundary%sw_flux_vis_dif(isc:iec,jsc:jec), &
+           Ice_ocean_boundary%sw_flux_nir_dir(isc:iec,jsc:jec), &
+           Ice_ocean_boundary%sw_flux_nir_dif(isc:iec,jsc:jec), &
+           Ice_ocean_boundary%lprec(isc:iec,jsc:jec),           &
+           Ice_ocean_boundary%fprec(isc:iec,jsc:jec),           &
+           Ice_ocean_boundary%seaice_melt_heat(isc:iec,jsc:jec),&
+           Ice_ocean_boundary%seaice_melt(isc:iec,jsc:jec),     &
+           Ice_ocean_boundary%mi(isc:iec,jsc:jec),              &
+           Ice_ocean_boundary%ice_fraction(isc:iec,jsc:jec),    &
+           Ice_ocean_boundary%u10_sqr(isc:iec,jsc:jec),         &
+           Ice_ocean_boundary%p(isc:iec,jsc:jec),               &
+           Ice_ocean_boundary%lrunoff(isc:iec,jsc:jec),         &
+           Ice_ocean_boundary%frunoff(isc:iec,jsc:jec),         &
            source=0.0)
 
   ! Allocate memory for fields coming from multiple ice categories
   if (Ice_ocean_boundary%ice_ncat > 0) &
-    allocate(Ice_ocean_boundary% afracr(isc:iec,jsc:jec),       &
-             Ice_ocean_boundary% swnet_afracr(isc:iec,jsc:jec), &
-             Ice_ocean_boundary% swpen_ifrac_n(isc:iec,jsc:jec,1:Ice_ocean_boundary%ice_ncat), &
-             Ice_ocean_boundary% ifrac_n(isc:iec,jsc:jec,1:Ice_ocean_boundary%ice_ncat), &
+    allocate(Ice_ocean_boundary%afracr(isc:iec,jsc:jec),       &
+             Ice_ocean_boundary%swnet_afracr(isc:iec,jsc:jec), &
+             Ice_ocean_boundary%swpen_ifrac_n(isc:iec,jsc:jec,1:Ice_ocean_boundary%ice_ncat), &
+             Ice_ocean_boundary%ifrac_n(isc:iec,jsc:jec,1:Ice_ocean_boundary%ice_ncat), &
              source=0.0)
 
   if (cesm_coupled) then
-    allocate(Ice_ocean_boundary% hrain (isc:iec,jsc:jec),           &
-             Ice_ocean_boundary% hsnow (isc:iec,jsc:jec),           &
-             Ice_ocean_boundary% hrofl (isc:iec,jsc:jec),           &
-             Ice_ocean_boundary% hrofi (isc:iec,jsc:jec),           &
-             Ice_ocean_boundary% hevap (isc:iec,jsc:jec),           &
-             Ice_ocean_boundary% hcond (isc:iec,jsc:jec),           &
-             Ice_ocean_boundary% lrunoff_glc (isc:iec,jsc:jec),     &
-             Ice_ocean_boundary% frunoff_glc (isc:iec,jsc:jec),     &
-             Ice_ocean_boundary% hrofl_glc (isc:iec,jsc:jec),       &
-             Ice_ocean_boundary% hrofi_glc (isc:iec,jsc:jec),       &
+    allocate(Ice_ocean_boundary%hrain(isc:iec,jsc:jec),           &
+             Ice_ocean_boundary%hsnow(isc:iec,jsc:jec),           &
+             Ice_ocean_boundary%hrofl(isc:iec,jsc:jec),           &
+             Ice_ocean_boundary%hrofi(isc:iec,jsc:jec),           &
+             Ice_ocean_boundary%hevap(isc:iec,jsc:jec),           &
+             Ice_ocean_boundary%hcond(isc:iec,jsc:jec),           &
+             Ice_ocean_boundary%lrunoff_glc(isc:iec,jsc:jec),     &
+             Ice_ocean_boundary%frunoff_glc(isc:iec,jsc:jec),     &
+             Ice_ocean_boundary%hrofl_glc(isc:iec,jsc:jec),       &
+             Ice_ocean_boundary%hrofi_glc(isc:iec,jsc:jec),       &
              source=0.0)
 
     if (use_MARBL) then
-      allocate(Ice_ocean_boundary% nhx_dep (isc:iec,jsc:jec),         &
-              Ice_ocean_boundary% noy_dep (isc:iec,jsc:jec),         &
-              Ice_ocean_boundary% atm_fine_dust_flux (isc:iec,jsc:jec),  &
-              Ice_ocean_boundary% atm_coarse_dust_flux (isc:iec,jsc:jec),&
-              Ice_ocean_boundary% seaice_dust_flux (isc:iec,jsc:jec),    &
-              Ice_ocean_boundary% atm_bc_flux (isc:iec,jsc:jec),         &
-              Ice_ocean_boundary% seaice_bc_flux (isc:iec,jsc:jec),      &
-              Ice_ocean_boundary% atm_co2_prog (isc:iec,jsc:jec),    &
-              Ice_ocean_boundary% atm_co2_diag (isc:iec,jsc:jec),    &
+      allocate(Ice_ocean_boundary%nhx_dep(isc:iec,jsc:jec),         &
+              Ice_ocean_boundary%noy_dep(isc:iec,jsc:jec),         &
+              Ice_ocean_boundary%atm_fine_dust_flux(isc:iec,jsc:jec),  &
+              Ice_ocean_boundary%atm_coarse_dust_flux(isc:iec,jsc:jec),&
+              Ice_ocean_boundary%seaice_dust_flux(isc:iec,jsc:jec),    &
+              Ice_ocean_boundary%atm_bc_flux(isc:iec,jsc:jec),         &
+              Ice_ocean_boundary%seaice_bc_flux(isc:iec,jsc:jec),      &
+              Ice_ocean_boundary%atm_co2_prog(isc:iec,jsc:jec),    &
+              Ice_ocean_boundary%atm_co2_diag(isc:iec,jsc:jec),    &
               source=0.0)
     endif
   endif
@@ -853,7 +853,7 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
 
   ocean_internalstate%ptr%ocean_state_type_ptr => ocean_state
   call ESMF_GridCompSetInternalState(gcomp, ocean_internalstate, rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   if (len_trim(scalar_field_name) > 0) then
     call fld_list_add(fldsToOcn_num, fldsToOcn, trim(scalar_field_name), "will_provide")
@@ -963,12 +963,12 @@ subroutine InitializeAdvertise(gcomp, importState, exportState, clock, rc)
 
   do n = 1,fldsToOcn_num
     call NUOPC_Advertise(importState, standardName=fldsToOcn(n)%stdname, name=fldsToOcn(n)%shortname, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
   enddo
 
   do n = 1,fldsFrOcn_num
     call NUOPC_Advertise(exportState, standardName=fldsFrOcn(n)%stdname, name=fldsFrOcn(n)%shortname, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
   enddo
   if (write_runtimelog .and. is_root_pe()) write(stdout,*) 'In ',trim(subname),' time ', MPI_Wtime()-timeiads
 
@@ -1000,24 +1000,24 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
   type(ESMF_Distgrid)                        :: Distgrid
   type(ESMF_DistGridConnection), allocatable :: connectionList(:)
   type(ESMF_StateItem_Flag)                  :: itemFlag
-  type (ocean_public_type),      pointer     :: ocean_public   => NULL()
-  type (ocean_state_type),       pointer     :: ocean_state => NULL()
+  type(ocean_public_type),       pointer     :: ocean_public   => NULL()
+  type(ocean_state_type),        pointer     :: ocean_state => NULL()
   type(ice_ocean_boundary_type), pointer     :: Ice_ocean_boundary => NULL()
   type(ocean_grid_type)        , pointer     :: ocean_grid
   type(ocean_internalstate_wrapper)          :: ocean_internalstate
   integer                                    :: npet, ntiles
   integer                                    :: npes ! number of PEs (from FMS).
   integer                                    :: nxg, nyg, cnt
-  integer                                    :: isc,iec,jsc,jec
-  integer, allocatable                       :: xb(:),xe(:),yb(:),ye(:),pe(:)
+  integer                                    :: isc, iec, jsc, jec
+  integer, allocatable                       :: xb(:), xe(:), yb(:), ye(:), pe(:)
   integer, allocatable                       :: deBlockList(:,:,:)
   integer, allocatable                       :: petMap(:)
   integer, allocatable                       :: deLabelList(:)
   integer, allocatable                       :: indexList(:)
   integer                                    :: ioff, joff
   integer                                    :: i, j, n, i1, j1, n1, jlast
-  integer                                    :: lbnd1,ubnd1,lbnd2,ubnd2
-  integer                                    :: lbnd3,ubnd3,lbnd4,ubnd4
+  integer                                    :: lbnd1, ubnd1, lbnd2, ubnd2
+  integer                                    :: lbnd3, ubnd3, lbnd4, ubnd4
   integer                                    :: nblocks_tot
   logical                                    :: found
   logical                                    :: isPresent, isSet
@@ -1030,7 +1030,7 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
   integer                                    :: mpicom
   integer                                    :: localPeCount
   integer                                    :: lsize
-  integer                                    :: ig,jg, ni,nj,k
+  integer                                    :: ig, jg, ni, nj, k
   integer, allocatable                       :: gindex(:) ! global index space
   integer, allocatable                       :: gindex_ocn(:) ! global index space for ocean cells (excl. masked cells)
   integer, allocatable                       :: gindex_elim(:) ! global index space for eliminated cells
@@ -1057,7 +1057,7 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
   real(ESMF_KIND_R8)                         :: max_areacor(2)
   real(ESMF_KIND_R8)                         :: min_areacor_glob(2)
   real(ESMF_KIND_R8)                         :: max_areacor_glob(2)
-  character(len=*), parameter                :: subname='(MOM_cap:InitializeRealize)'
+  character(len=*), parameter                :: subname = '(MOM_cap:InitializeRealize)'
   integer                                    :: niproc, njproc
   integer                                    :: ip, jp, pe_ix
   integer                                    :: num_elim_blocks ! number of blocks to be eliminated
@@ -1072,14 +1072,14 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
 
   if (write_runtimelog) timeirls = MPI_Wtime()
 
-  call shr_log_setLogUnit (stdout)
+  call shr_log_setLogUnit(stdout)
 
   !----------------------------------------------------------------------------
   ! Get pointers to ocean internal state
   !----------------------------------------------------------------------------
 
   call ESMF_GridCompGetInternalState(gcomp, ocean_internalstate, rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   Ice_ocean_boundary => ocean_internalstate%ptr%ice_ocean_boundary_type_ptr
   ocean_public       => ocean_internalstate%ptr%ocean_public_type_ptr
@@ -1090,10 +1090,10 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
   !----------------------------------------------------------------------------
 
   call ESMF_VMGetCurrent(vm, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call ESMF_VMGet(vm, petCount=npet, mpiCommunicator=mpicom, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   !---------------------------------
   ! global mom grid size
@@ -1107,7 +1107,7 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
   ! number of tiles per PET, assumed to be 1, and number of pes (tiles) total
   !---------------------------------
 
-  ntiles=mpp_get_ntile_count(ocean_public%domain) ! this is tiles on this pe
+  ntiles = mpp_get_ntile_count(ocean_public%domain) ! this is tiles on this pe
   if (ntiles /= 1) then
     rc = ESMF_FAILURE
     call ESMF_LogWrite(subname//' ntiles must be 1', ESMF_LOGMSG_ERROR)
@@ -1120,7 +1120,7 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
   ! get start and end indices of each tile and their PET
   !---------------------------------
 
-  allocate(xb(npes),xe(npes),yb(npes),ye(npes),pe(npes))
+  allocate(xb(npes), xe(npes), yb(npes), ye(npes), pe(npes))
   call mpp_get_compute_domains(ocean_public%domain, xbegin=xb, xend=xe, ybegin=yb, yend=ye)
   call mpp_get_pelist(ocean_public%domain, pe)
   if (dbug > 1) then
@@ -1244,14 +1244,14 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
     endif
 
     DistGrid = ESMF_DistGridCreate(arbSeqIndexList=gindex, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     ! read in the mesh
     call NUOPC_CompAttributeGet(gcomp, name='mesh_ocn', value=cvalue, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     EMeshTemp = ESMF_MeshCreate(filename=trim(cvalue), fileformat=ESMF_FILEFORMAT_ESMFMESH, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     if (localPet == 0) then
       write(stdout,*)'mesh file for mom6 domain is ',trim(cvalue)
@@ -1259,11 +1259,11 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
 
     ! recreate the mesh using the above distGrid
     EMesh = ESMF_MeshCreate(EMeshTemp, elementDistgrid=Distgrid, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     ! Check for consistency of lat, lon and mask between mesh and mom6 grid
     call ESMF_MeshGet(Emesh, spatialDim=spatialDim, numOwnedElements=numOwnedElements, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     if (lsize /= numOwnedElements - num_elim_cells_local - num_elim_cells_remaining) then
       call MOM_error(FATAL, "Discrepancy detected between ESMF mesh and internal MOM6 domain sizes. Check mask table.")
@@ -1275,16 +1275,16 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
     allocate(maskMesh(numOwnedElements), mask(numOwnedElements))
 
     call ESMF_MeshGet(Emesh, ownedElemCoords=ownedElemCoords, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     do n = 1,numOwnedElements
       lonMesh(n) = ownedElemCoords(2*n-1)
       latMesh(n) = ownedElemCoords(2*n)
     enddo
 
     elemMaskArray = ESMF_ArrayCreate(Distgrid, maskMesh, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     call ESMF_MeshGet(Emesh, elemMaskArray=elemMaskArray, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call get_domain_extent(ocean_public%domain, isc, iec, jsc, jec)
     allocate(omask(isc:iec, jsc:jec))
@@ -1304,7 +1304,7 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
 
     eps_omesh = get_eps_omesh(ocean_state)
     do n = 1,lsize
-      diff_lon = abs(mod(lonMesh(n) - lon(n),360.0))
+      diff_lon = abs(mod(lonMesh(n) - lon(n), 360.0))
       if (diff_lon > eps_omesh) then
         frmt = "('ERROR: Difference between ESMF Mesh and MOM6 domain coords is "//&
                "greater than parameter EPS_OMESH. n, lonMesh(n), lon(n), diff_lon, "//&
@@ -1331,10 +1331,10 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
     ! realize the import and export fields using the mesh
     call MOM_RealizeFields(importState, fldsToOcn_num, fldsToOcn, "Ocn import", &
                            ice_ocean_boundary=Ice_ocean_boundary, mesh=Emesh, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call MOM_RealizeFields(exportState, fldsFrOcn_num, fldsFrOcn, "Ocn export", mesh=Emesh, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     !---------------------------------
     ! determine flux area correction factors - module variables in mom_cap_methods
@@ -1344,7 +1344,7 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
 
     ! Determine mesh areas for regridding
     call ESMF_MeshGet(Emesh, numOwnedElements=numOwnedElements, spatialDim=spatialDim, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     allocate(mod2med_areacor(numOwnedElements), &
              med2mod_areacor(numOwnedElements), &
@@ -1353,11 +1353,11 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
 #ifdef CESMCOUPLED
     ! Determine model areas and flux correction factors (module variables in mom_)
     call ESMF_StateGet(exportState, itemName=trim(fldsFrOcn(2)%stdname), field=lfield, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     call ESMF_FieldRegridGetArea(lfield, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     call ESMF_FieldGet(lfield, farrayPtr=dataPtr_mesh_areas, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     allocate(mesh_areas(numOwnedElements))
     allocate(model_areas(numOwnedElements))
@@ -1382,9 +1382,9 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
     min_areacor(2) = minval(med2mod_areacor)
     max_areacor(2) = maxval(med2mod_areacor)
     call ESMF_VMAllReduce(vm, min_areacor, min_areacor_glob, 2, ESMF_REDUCE_MIN, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     call ESMF_VMAllReduce(vm, max_areacor, max_areacor_glob, 2, ESMF_REDUCE_MAX, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     if (localPet == 0) then
       write(stdout,'(2A,2g23.15,A )') trim(subname),' :  min_mod2med_areacor, max_mod2med_areacor ',&
@@ -1428,7 +1428,7 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
     enddo
 
     delayout = ESMF_DELayoutCreate(petMap, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     ! rsd this assumes tripole grid, but sometimes in CESM a bipole
     ! grid is used -- need to introduce conditional logic here
@@ -1439,12 +1439,12 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
     call ESMF_DistGridConnectionSet(connectionList(1), tileIndexA=1, &
          tileIndexB=1, positionVector=(/nxg+1, 2*nyg+1/), &
          orientationVector=(/-1, -2/), rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     ! periodic boundary condition along first dimension
     call ESMF_DistGridConnectionSet(connectionList(2), tileIndexA=1, &
          tileIndexB=1, positionVector=(/nxg, 0/), rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     distgrid = ESMF_DistGridCreate(minIndex=(/1,1/), maxIndex=(/nxg,nyg/), &
          !        indexflag = ESMF_INDEX_DELOCAL, &
@@ -1453,23 +1453,23 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
          delayout=delayout, &
          connectionList=connectionList, &
          rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
-    deallocate(xb,xe,yb,ye,pe)
+    deallocate(xb, xe, yb, ye, pe)
     deallocate(connectionList)
     deallocate(deLabelList)
     deallocate(deBlockList)
     deallocate(petMap)
 
     call ESMF_DistGridGet(distgrid=distgrid, localDE=0, elementCount=cnt, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     allocate(indexList(cnt))
     write(tmpstr,'(a,i8)') subname//' distgrid cnt= ',cnt
     call ESMF_LogWrite(trim(tmpstr), ESMF_LOGMSG_INFO)
 
     call ESMF_DistGridGet(distgrid=distgrid, localDE=0, seqIndexList=indexList, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     write(tmpstr,'(a,4i8)') subname//' distgrid list= ',&
          indexList(1),indexList(cnt),minval(indexList), maxval(indexList)
@@ -1481,57 +1481,57 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
 
     gridIn = ESMF_GridCreate(distgrid=distgrid, &
          gridEdgeLWidth=(/0,0/), gridEdgeUWidth=(/0,1/), &
-         coordSys = ESMF_COORDSYS_SPH_DEG, &
-         rc = rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+         coordSys=ESMF_COORDSYS_SPH_DEG, &
+         rc=rc)
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call ESMF_GridAddCoord(gridIn, staggerLoc=ESMF_STAGGERLOC_CENTER, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call ESMF_GridAddCoord(gridIn, staggerLoc=ESMF_STAGGERLOC_CORNER, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call ESMF_GridAddItem(gridIn, itemFlag=ESMF_GRIDITEM_MASK, itemTypeKind=ESMF_TYPEKIND_I4, &
          staggerLoc=ESMF_STAGGERLOC_CENTER, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     ! Attach area to the Grid optionally. By default the cell areas are computed.
     if (grid_attach_area) then
       call ESMF_GridAddItem(gridIn, itemFlag=ESMF_GRIDITEM_AREA, itemTypeKind=ESMF_TYPEKIND_R8, &
            staggerLoc=ESMF_STAGGERLOC_CENTER, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
     endif
 
     call ESMF_GridGetCoord(gridIn, coordDim=1, &
          staggerloc=ESMF_STAGGERLOC_CENTER, &
          farrayPtr=dataPtr_xcen, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call ESMF_GridGetCoord(gridIn, coordDim=2, &
          staggerloc=ESMF_STAGGERLOC_CENTER, &
          farrayPtr=dataPtr_ycen, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call ESMF_GridGetCoord(gridIn, coordDim=1, &
          staggerloc=ESMF_STAGGERLOC_CORNER, &
          farrayPtr=dataPtr_xcor, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call ESMF_GridGetCoord(gridIn, coordDim=2, &
          staggerloc=ESMF_STAGGERLOC_CORNER, &
          farrayPtr=dataPtr_ycor, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call ESMF_GridGetItem(gridIn, itemflag=ESMF_GRIDITEM_MASK, &
          staggerloc=ESMF_STAGGERLOC_CENTER, &
          farrayPtr=dataPtr_mask, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     if (grid_attach_area) then
       call ESMF_GridGetItem(gridIn, itemflag=ESMF_GRIDITEM_AREA, &
             staggerloc=ESMF_STAGGERLOC_CENTER, &
             farrayPtr=dataPtr_area, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
     endif
 
     ! load up area, mask, center and corner values
@@ -1625,10 +1625,10 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
 
     call MOM_RealizeFields(importState, fldsToOcn_num, fldsToOcn, "Ocn import", &
          ice_ocean_boundary=Ice_ocean_boundary, grid=gridIn, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call MOM_RealizeFields(exportState, fldsFrOcn_num, fldsFrOcn, "Ocn export", grid=gridOut, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
   endif
 
   !---------------------------------
@@ -1636,13 +1636,13 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
   !---------------------------------
 
   if (len_trim(scalar_field_name) > 0) then
-    call State_SetScalar(real(nxg,ESMF_KIND_R8),scalar_field_idx_grid_nx, exportState, localPet, &
+    call State_SetScalar(real(nxg, ESMF_KIND_R8), scalar_field_idx_grid_nx, exportState, localPet, &
          scalar_field_name, scalar_field_count, rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
-    call State_SetScalar(real(nyg,ESMF_KIND_R8),scalar_field_idx_grid_ny, exportState, localPet, &
+    call State_SetScalar(real(nyg, ESMF_KIND_R8), scalar_field_idx_grid_ny, exportState, localPet, &
          scalar_field_name, scalar_field_count, rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
   endif
 
   !---------------------------------
@@ -1651,8 +1651,8 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
   call mom_set_geomtype(geomtype)
 
   if (use_cdeps_inline) then
-     call mom_inline_init(gcomp, clock, eMesh, localPet, rc=rc)
-     if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    call mom_inline_init(gcomp, clock, eMesh, localPet, rc=rc)
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
   endif
 
   !---------------------------------
@@ -1661,7 +1661,7 @@ subroutine InitializeRealize(gcomp, importState, exportState, clock, rc)
 
   !call NUOPC_Write(exportState, fileNamePrefix='post_realize_field_ocn_export_', &
   !     timeslice=1, relaxedFlag=.true., rc=rc)
-  !if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  !if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   timere = 0.
   if (write_runtimelog .and. is_root_pe()) write(stdout,*) 'In ',trim(subname),' time ', MPI_Wtime()-timeirls
@@ -1684,8 +1684,8 @@ subroutine DataInitialize(gcomp, rc)
   type(ESMF_Time)                        :: currTime
   type(ESMF_TimeInterval)                :: timeStep
   type(ESMF_StateItem_Flag)              :: itemType
-  type (ocean_public_type),      pointer :: ocean_public       => NULL()
-  type (ocean_state_type),       pointer :: ocean_state        => NULL()
+  type(ocean_public_type),       pointer :: ocean_public       => NULL()
+  type(ocean_state_type),        pointer :: ocean_state        => NULL()
   type(ice_ocean_boundary_type), pointer :: Ice_ocean_boundary => NULL()
   type(ocean_internalstate_wrapper)      :: ocean_internalstate
   type(ocean_grid_type), pointer         :: ocean_grid
@@ -1694,8 +1694,8 @@ subroutine DataInitialize(gcomp, rc)
   character(240)                         :: timestr
   integer                                :: fieldCount, n
   type(ESMF_Field)                       :: field
-  character(len=64),allocatable          :: fieldNameList(:)
-  character(len=*),parameter  :: subname='(MOM_cap:DataInitialize)'
+  character(len=64), allocatable         :: fieldNameList(:)
+  character(len=*), parameter            :: subname = '(MOM_cap:DataInitialize)'
   real(8)                                :: MPI_Wtime, timedis
   !--------------------------------
 
@@ -1705,15 +1705,15 @@ subroutine DataInitialize(gcomp, rc)
 
   ! query the Component for its clock, importState and exportState
   call ESMF_GridCompGet(gcomp, clock=clock, importState=importState, exportState=exportState, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call ESMF_ClockGet(clock, currTime=currTime, timeStep=timeStep, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   call ESMF_TimeGet(currTime,          timestring=timestr, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call ESMF_GridCompGetInternalState(gcomp, ocean_internalstate, rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   Ice_ocean_boundary => ocean_internalstate%ptr%ice_ocean_boundary_type_ptr
   ocean_public       => ocean_internalstate%ptr%ocean_public_type_ptr
@@ -1721,21 +1721,21 @@ subroutine DataInitialize(gcomp, rc)
   call get_ocean_grid(ocean_state, ocean_grid)
 
   call mom_export(ocean_public, ocean_grid, ocean_state, exportState, clock, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call ESMF_StateGet(exportState, itemCount=fieldCount, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   allocate(fieldNameList(fieldCount))
   call ESMF_StateGet(exportState, itemNameList=fieldNameList, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   do n=1, fieldCount
     call ESMF_StateGet(exportState, itemName=fieldNameList(n), field=field, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call NUOPC_SetAttribute(field, name="Updated", value="true", rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
   enddo
   deallocate(fieldNameList)
 
@@ -1743,22 +1743,22 @@ subroutine DataInitialize(gcomp, rc)
   if (NUOPC_IsUpdated(exportState)) then
     call NUOPC_CompAttributeSet(gcomp, name="InitializeDataComplete", value="true", rc=rc)
     call ESMF_LogWrite("MOM6 - Initialize-Data-Dependency SATISFIED!!!", ESMF_LOGMSG_INFO)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
   endif
 
   if (write_diagnostics) then
     do n = 1,fldsFrOcn_num
       fldname = fldsFrOcn(n)%shortname
       call ESMF_StateGet(exportState, itemName=trim(fldname), itemType=itemType, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       if (itemType /= ESMF_STATEITEM_NOTFOUND) then
         call ESMF_StateGet(exportState, itemName=trim(fldname), field=field, rc=rc)
-        if (ChkErr(rc,__LINE__,u_FILE_u)) return
+        if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
         call ESMF_FieldWrite(field, fileName='field_init_ocn_export_'//trim(timestr)//'.nc', &
           timeslice=1, overwrite=overwrite_timeslice, rc=rc)
-        if (ChkErr(rc,__LINE__,u_FILE_u)) return
+        if (ChkErr(rc, __LINE__, u_FILE_u)) return
       endif
     enddo
   endif
@@ -1791,8 +1791,8 @@ subroutine ModelAdvance(gcomp, rc)
   integer(ESMF_KIND_I8)                  :: n_interval, time_elapsed_sec
   type(ESMF_Field)                       :: lfield
   type(ESMF_StateItem_Flag)              :: itemType
-  type (ocean_public_type),      pointer :: ocean_public       => NULL()
-  type (ocean_state_type),       pointer :: ocean_state        => NULL()
+  type(ocean_public_type),       pointer :: ocean_public       => NULL()
+  type(ocean_state_type),        pointer :: ocean_state        => NULL()
   type(ice_ocean_boundary_type), pointer :: Ice_ocean_boundary => NULL()
   type(ocean_internalstate_wrapper)      :: ocean_internalstate
   type(ocean_grid_type)        , pointer :: ocean_grid
@@ -1813,7 +1813,7 @@ subroutine ModelAdvance(gcomp, rc)
   integer                                :: n
   character(240)                         :: import_timestr, export_timestr
   character(len=128)                     :: fldname
-  character(len=*),parameter             :: subname='(MOM_cap:ModelAdvance)'
+  character(len=*), parameter            :: subname = '(MOM_cap:ModelAdvance)'
   character(len=:), allocatable          :: rpointer_filename
   character(len=17)                      :: timestamp
   integer                                :: num_rest_files
@@ -1829,37 +1829,37 @@ subroutine ModelAdvance(gcomp, rc)
 
   if (profile_memory) call ESMF_VMLogMemInfo("Entering MOM Model_ADVANCE: ")
   if (write_runtimelog) then
-     timers = MPI_Wtime()
-     if (timere>0. .and. is_root_pe()) write(stdout,*) 'In ',trim(subname),' time since last time step ',timers-timere
+    timers = MPI_Wtime()
+    if (timere>0. .and. is_root_pe()) write(stdout,*) 'In ',trim(subname),' time since last time step ',timers-timere
   endif
 
-  call shr_log_setLogUnit (stdout)
+  call shr_log_setLogUnit(stdout)
 
   ! query the Component for its clock, importState and exportState
   call ESMF_GridCompGet(gcomp, clock=clock, importState=importState, &
     exportState=exportState, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   ! HERE THE MODEL ADVANCES: currTime -> currTime + timeStep
 
   call ESMF_ClockPrint(clock, options="currTime", &
     preString="------>Advancing OCN from: ", unit=msgString, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   call ESMF_LogWrite(subname//trim(msgString), ESMF_LOGMSG_INFO)
 
   call ESMF_ClockGet(clock, startTime=startTime, currTime=currTime, &
     timeStep=timeStep, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call ESMF_TimePrint(currTime + timeStep, &
     preString="--------------------------------> to: ", unit=msgString, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   call ESMF_LogWrite(trim(msgString), ESMF_LOGMSG_INFO)
 
   call ESMF_TimeGet(currTime,          timestring=import_timestr, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   call ESMF_TimeGet(currTime+timestep, timestring=export_timestr, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   Time_step_coupled = esmf2fms_time(timeStep)
   Time = esmf2fms_time(currTime)
@@ -1897,7 +1897,7 @@ subroutine ModelAdvance(gcomp, rc)
   if (do_advance) then
 
     call ESMF_GridCompGetInternalState(gcomp, ocean_internalstate, rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     Ice_ocean_boundary => ocean_internalstate%ptr%ice_ocean_boundary_type_ptr
     ocean_public       => ocean_internalstate%ptr%ocean_public_type_ptr
@@ -1911,22 +1911,22 @@ subroutine ModelAdvance(gcomp, rc)
       do n = 1,fldsToOcn_num
         fldname = fldsToOcn(n)%shortname
         call ESMF_StateGet(importState, itemName=trim(fldname), itemType=itemType, rc=rc)
-        if (ChkErr(rc,__LINE__,u_FILE_u)) return
+        if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
         if (itemType /= ESMF_STATEITEM_NOTFOUND) then
           call ESMF_StateGet(importState, itemName=trim(fldname), field=lfield, rc=rc)
-          if (ChkErr(rc,__LINE__,u_FILE_u)) return
+          if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
           call ESMF_FieldWrite(lfield, fileName='field_ocn_import_'//trim(import_timestr)//'.nc', &
                                timeslice=1, overwrite=overwrite_timeslice, rc=rc)
-          if (ChkErr(rc,__LINE__,u_FILE_u)) return
+          if (ChkErr(rc, __LINE__, u_FILE_u)) return
         endif
       enddo
     endif
 
     if (dbug > 0) then
-      call state_diagnose(importState,subname//':IS ',rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      call state_diagnose(importState, subname//':IS ', rc=rc)
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
     endif
 
     !---------------
@@ -1948,7 +1948,7 @@ subroutine ModelAdvance(gcomp, rc)
 
     call mom_import(ocean_public, ocean_grid, importState, ice_ocean_boundary,  &
                     set_missing_stks_to_zero, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     if (coupler_type_initialized(Ice_ocean_boundary%fluxes)) then
       ! Calculate the FMS coupler_bc_type tracer fluxes for this coupling step
@@ -1959,7 +1959,7 @@ subroutine ModelAdvance(gcomp, rc)
 
     if (use_cdeps_inline) then
       call mom_inline_run(clock, ocean_public, ocean_grid, ice_ocean_boundary, dbug, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
     endif
 
     !---------------
@@ -1976,11 +1976,11 @@ subroutine ModelAdvance(gcomp, rc)
     !---------------
 
     call mom_export(ocean_public, ocean_grid, ocean_state, exportState, clock, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     if (dbug > 0) then
-      call state_diagnose(exportState,subname//':ES ',rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      call state_diagnose(exportState, subname//':ES ', rc=rc)
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
     endif
   endif ! do_advance
 
@@ -1988,7 +1988,7 @@ subroutine ModelAdvance(gcomp, rc)
   ! Get the stop alarm
   !---------------
   call ESMF_ClockGetAlarm(clock, alarmname='stop_alarm', alarm=stop_alarm, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   !---------------
   ! If restart alarm exists and is ringing - write restart file
@@ -1996,25 +1996,25 @@ subroutine ModelAdvance(gcomp, rc)
 
   if (restart_mode == 'alarms') then
     call ESMF_ClockGetAlarm(clock, alarmname='restart_alarm', alarm=restart_alarm, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     write_restart = .false.
     if (ESMF_AlarmIsRinging(restart_alarm, rc=rc)) then
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
       write_restart = .true.
       ! turn off the alarm
       call ESMF_AlarmRingerOff(restart_alarm, rc=rc )
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
     endif
 
     write_restart_eor = .false.
     if (restart_eor) then
       if (ESMF_AlarmIsRinging(stop_alarm, rc=rc)) then
-        if (ChkErr(rc,__LINE__,u_FILE_u)) return
+        if (ChkErr(rc, __LINE__, u_FILE_u)) return
         write_restart_eor = .true.
         ! turn off the alarm
         call ESMF_AlarmRingerOff(stop_alarm, rc=rc )
-        if (ChkErr(rc,__LINE__,u_FILE_u)) return
+        if (ChkErr(rc, __LINE__, u_FILE_u)) return
       endif
     endif
 
@@ -2026,15 +2026,15 @@ subroutine ModelAdvance(gcomp, rc)
     if (write_restart .or. write_restart_eor) then
       ! determine restart filename
       call ESMF_ClockGetNextTime(clock, MyTime, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
-      call ESMF_TimeGet (MyTime, yy=year, mm=month, dd=day, h=hour, m=minute, s=seconds, rc=rc )
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
+      call ESMF_TimeGet(MyTime, yy=year, mm=month, dd=day, h=hour, m=minute, s=seconds, rc=rc)
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       if (cesm_coupled) then
         call NUOPC_CompAttributeGet(gcomp, name='case_name', value=casename, rc=rc)
-        if (ChkErr(rc,__LINE__,u_FILE_u)) return
+        if (ChkErr(rc, __LINE__, u_FILE_u)) return
         call ESMF_GridCompGet(gcomp, vm=vm, rc=rc)
-        if (ChkErr(rc,__LINE__,u_FILE_u)) return
+        if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
         write(timestamp,'(".",i4.4,"-",i2.2,"-",i2.2,"-",i5.5)')year,month,day,hour*3600+minute*60+seconds
 
@@ -2089,7 +2089,7 @@ subroutine ModelAdvance(gcomp, rc)
                                 stoch_restartname='RESTART/'//stoch_restartname, num_rest_files=num_rest_files)
 
         call outputlog_restart(clock, num_rest_files, rc=rc)
-        if (ChkErr(rc,__LINE__,u_FILE_u)) return
+        if (ChkErr(rc, __LINE__, u_FILE_u)) return
       endif
 
       if (is_root_pe()) then
@@ -2099,7 +2099,7 @@ subroutine ModelAdvance(gcomp, rc)
   endif ! restart_mode
 
   call outputlog_run(clock, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   !---------------
   ! Write diagnostics
@@ -2109,15 +2109,15 @@ subroutine ModelAdvance(gcomp, rc)
     do n = 1,fldsFrOcn_num
       fldname = fldsFrOcn(n)%shortname
       call ESMF_StateGet(exportState, itemName=trim(fldname), itemType=itemType, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       if (itemType /= ESMF_STATEITEM_NOTFOUND) then
         call ESMF_StateGet(exportState, itemName=trim(fldname), field=lfield, rc=rc)
-        if (ChkErr(rc,__LINE__,u_FILE_u)) return
+        if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
         call ESMF_FieldWrite(lfield, fileName='field_ocn_export_'//trim(export_timestr)//'.nc', &
           timeslice=1, overwrite=overwrite_timeslice, rc=rc)
-        if (ChkErr(rc,__LINE__,u_FILE_u)) return
+        if (ChkErr(rc, __LINE__, u_FILE_u)) return
       endif
     enddo
   endif
@@ -2156,7 +2156,7 @@ subroutine ModelSetRunClock(gcomp, rc)
   type(ESMF_Alarm)         :: stop_alarm
   logical                  :: isPresent, isSet
   logical                  :: first_time = .true.
-  character(len=*),parameter :: subname='MOM_cap:(ModelSetRunClock) '
+  character(len=*), parameter :: subname = 'MOM_cap:(ModelSetRunClock) '
   character(len=256)       :: timestr
   !--------------------------------
 
@@ -2166,15 +2166,15 @@ subroutine ModelSetRunClock(gcomp, rc)
 
   ! query the Component for its clock, importState and exportState
   call NUOPC_ModelGet(gcomp, driverClock=dclock, modelClock=mclock, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call ESMF_ClockGet(dclock, currTime=dcurrtime, timeStep=dtimestep, &
                      stopTime=dstoptime, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call ESMF_ClockGet(mclock, currTime=mcurrtime, timeStep=mtimestep, &
                      stopTime=mstoptime_prev, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   !--------------------------------
   ! check that the current time in the model and driver are the same
@@ -2182,10 +2182,10 @@ subroutine ModelSetRunClock(gcomp, rc)
 
   if (mcurrtime /= dcurrtime) then
     call ESMF_TimeGet(dcurrtime, timeString=dtimestring, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call ESMF_TimeGet(mcurrtime, timeString=mtimestring, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call ESMF_LogSetError(ESMF_RC_VAL_WRONG, &
          msg=subname//": ERROR in time consistency: "//trim(dtimestring)//" != "//trim(mtimestring),  &
@@ -2200,7 +2200,7 @@ subroutine ModelSetRunClock(gcomp, rc)
   mstoptime = mcurrtime + dtimestep
 
   call ESMF_ClockSet(mclock, currTime=dcurrtime, timeStep=dtimestep, stopTime=mstoptime, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   if (first_time) then
     !--------------------------------
@@ -2214,18 +2214,18 @@ subroutine ModelSetRunClock(gcomp, rc)
     if (cesm_coupled) then
 
       call NUOPC_CompAttributeGet(gcomp, name="restart_option", value=restart_option, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       ! If restart_option is set then must also have set either restart_n or restart_ymd
       call NUOPC_CompAttributeGet(gcomp, name="restart_n", value=cvalue, &
               isPresent=isPresent, isSet=isSet, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
       if (isPresent .and. isSet) then
         read(cvalue,*) restart_n
       endif
       call NUOPC_CompAttributeGet(gcomp, name="restart_ymd", value=cvalue, &
            isPresent=isPresent, isSet=isSet, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
       if (isPresent .and. isSet) then
         read(cvalue,*) restart_ymd
       endif
@@ -2240,7 +2240,7 @@ subroutine ModelSetRunClock(gcomp, rc)
     else
       call NUOPC_CompAttributeGet(gcomp, name="restart_n", value=cvalue, &
            isPresent=isPresent, isSet=isSet, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       ! If restart_n is set and non-zero, then restart_option must be available from config
       if (isPresent .and. isSet) then
@@ -2249,7 +2249,7 @@ subroutine ModelSetRunClock(gcomp, rc)
         if (restart_n /= 0) then
           call NUOPC_CompAttributeGet(gcomp, name="restart_option", value=cvalue, &
                isPresent=isPresent, isSet=isSet, rc=rc)
-          if (ChkErr(rc,__LINE__,u_FILE_u)) return
+          if (ChkErr(rc, __LINE__, u_FILE_u)) return
           if (isPresent .and. isSet) then
             read(cvalue,*) restart_option
             call ESMF_LogWrite(subname//" Restart_option = "//restart_option, &
@@ -2263,10 +2263,10 @@ subroutine ModelSetRunClock(gcomp, rc)
           ! not used in ufs
           call NUOPC_CompAttributeGet(gcomp, name="restart_ymd", value=cvalue, &
                isPresent=isPresent, isSet=isSet, rc=rc)
-          if (ChkErr(rc,__LINE__,u_FILE_u)) return
+          if (ChkErr(rc, __LINE__, u_FILE_u)) return
           if (isPresent .and. isSet) then
-             read(cvalue,*) restart_ymd
-             call ESMF_LogWrite(subname//" Restart_ymd = "//trim(cvalue), ESMF_LOGMSG_INFO)
+            read(cvalue,*) restart_ymd
+            call ESMF_LogWrite(subname//" Restart_ymd = "//trim(cvalue), ESMF_LOGMSG_INFO)
           endif
         else
           ! restart_n is zero, restarts will be written at finalize only (no alarm control)
@@ -2276,38 +2276,38 @@ subroutine ModelSetRunClock(gcomp, rc)
       endif
 #ifndef CESMCOUPLED
       call ESMF_TimeIntervalGet(dtimestep, s=dt_cpl, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
       call init_is_restart_fh(mcurrTime, dt_cpl, is_root_pe(), restartfh_info)
 #endif
     endif
 
     if (restart_mode == 'alarms') then
       call AlarmInit(mclock, &
-           alarm   = restart_alarm,         &
-           option  = trim(restart_option),  &
-           opt_n   = restart_n,             &
-           opt_ymd = restart_ymd,           &
-           RefTime = mcurrTime,             &
-           alarmname = 'restart_alarm', rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+           alarm=restart_alarm, &
+           option=trim(restart_option), &
+           opt_n=restart_n, &
+           opt_ymd=restart_ymd, &
+           RefTime=mcurrTime, &
+           alarmname='restart_alarm', rc=rc)
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       call ESMF_AlarmSet(restart_alarm, clock=mclock, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
       call ESMF_LogWrite(subname//" Restart alarm is Created and Set", ESMF_LOGMSG_INFO)
     endif
 
     ! create a 1-shot alarm at the driver stop time
     if (cesm_coupled) then
-      stop_alarm = ESMF_AlarmCreate(mclock, ringtime=mstoptime_prev, name = "stop_alarm", rc=rc)
+      stop_alarm = ESMF_AlarmCreate(mclock, ringtime=mstoptime_prev, name="stop_alarm", rc=rc)
       call ESMF_LogWrite(subname//" Create Stop alarm", ESMF_LOGMSG_INFO)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       call ESMF_TimeGet(mstoptime_prev, timestring=timestr, rc=rc)
       call ESMF_LogWrite("Stop Alarm will ring at : "//trim(timestr), ESMF_LOGMSG_INFO)
     else
-      stop_alarm = ESMF_AlarmCreate(mclock, ringtime=dstopTime, name = "stop_alarm", rc=rc)
+      stop_alarm = ESMF_AlarmCreate(mclock, ringtime=dstopTime, name="stop_alarm", rc=rc)
       call ESMF_LogWrite(subname//" Create Stop alarm", ESMF_LOGMSG_INFO)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       call ESMF_TimeGet(dstoptime, timestring=timestr, rc=rc)
       call ESMF_LogWrite("Stop Alarm will ring at : "//trim(timestr), ESMF_LOGMSG_INFO)
@@ -2327,11 +2327,11 @@ subroutine ModelSetRunClock(gcomp, rc)
   ! Advance model clock to trigger alarms then reset model clock back to currtime
   !--------------------------------
 
-  call ESMF_ClockAdvance(mclock,rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  call ESMF_ClockAdvance(mclock, rc=rc)
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call ESMF_ClockSet(mclock, currTime=dcurrtime, timeStep=dtimestep, stopTime=mstoptime, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   if (localPet == 0) call cap_profiling("mom", "ModelSetRunClock", "E")
 
@@ -2349,8 +2349,8 @@ subroutine ocean_model_finalize(gcomp, rc)
   integer, intent(out) :: rc    !< return code
 
   ! local variables
-  type (ocean_public_type),      pointer :: ocean_public
-  type (ocean_state_type),       pointer :: ocean_state
+  type(ocean_public_type),       pointer :: ocean_public
+  type(ocean_state_type),        pointer :: ocean_state
   type(ocean_internalstate_wrapper)      :: ocean_internalstate
   type(TIME_TYPE)                        :: Time
   type(ESMF_Clock)                       :: clock
@@ -2358,7 +2358,7 @@ subroutine ocean_model_finalize(gcomp, rc)
   type(ESMF_Alarm), allocatable          :: alarmList(:)
   integer                                :: alarmCount
   logical                                :: write_restart
-  character(len=*),parameter  :: subname='(MOM_cap:ocean_model_finalize)'
+  character(len=*), parameter            :: subname = '(MOM_cap:ocean_model_finalize)'
   real(8)                                :: MPI_Wtime, timefs
 
   if (localPet == 0) call cap_profiling("mom", "ocean_model_finalize", "B")
@@ -2370,16 +2370,16 @@ subroutine ocean_model_finalize(gcomp, rc)
   if (write_runtimelog) timefs = MPI_Wtime()
 
   call ESMF_GridCompGetInternalState(gcomp, ocean_internalstate, rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   ocean_public => ocean_internalstate%ptr%ocean_public_type_ptr
   ocean_state  => ocean_internalstate%ptr%ocean_state_type_ptr
 
   call NUOPC_ModelGet(gcomp, modelClock=clock, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call ESMF_ClockGet(clock, currTime=currTime, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   Time = esmf2fms_time(currTime)
 
   ! Do not write a restart unless mode is no_alarms
@@ -2398,9 +2398,9 @@ subroutine ocean_model_finalize(gcomp, rc)
 
   ! need to call twice to force logging of last output file
   call outputlog_run(clock, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   call outputlog_run(clock, .true., rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   if (write_runtimelog .and. is_root_pe()) write(stdout,*) 'In ',trim(subname),' time ', MPI_Wtime()-timefs
 
@@ -2441,7 +2441,7 @@ end subroutine write_rpointer_filenames
 
 !> Set scalar data from state for a particula name
 subroutine State_SetScalar(value, scalar_id, State, mytask, scalar_name, scalar_count,  rc)
-  real(ESMF_KIND_R8),intent(in)     :: value
+  real(ESMF_KIND_R8), intent(in)    :: value
   integer,           intent(in)     :: scalar_id
   type(ESMF_State),  intent(inout)  :: State
   integer,           intent(in)     :: mytask
@@ -2452,17 +2452,17 @@ subroutine State_SetScalar(value, scalar_id, State, mytask, scalar_name, scalar_
   ! local variables
   type(ESMF_Field)                :: field
   real(ESMF_KIND_R8), pointer     :: farrayptr(:,:)
-  character(len=*), parameter     :: subname='(MOM_cap:State_SetScalar)'
+  character(len=*), parameter     :: subname = '(MOM_cap:State_SetScalar)'
   !--------------------------------------------------------
 
   rc = ESMF_SUCCESS
 
   call ESMF_StateGet(State, itemName=trim(scalar_name), field=field, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   if (mytask == 0) then
     call ESMF_FieldGet(field, farrayPtr=farrayptr, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     if (scalar_id < 0 .or. scalar_id > scalar_count) then
       call ESMF_LogSetError(ESMF_RC_ARG_BAD, &
@@ -2493,7 +2493,7 @@ subroutine MOM_RealizeFields(state, nfields, field_defs, tag, ice_ocean_boundary
   type(ESMF_Field)            :: field
   real(ESMF_KIND_R8), pointer :: fldptr1d(:)   ! for mesh
   real(ESMF_KIND_R8), pointer :: fldptr2d(:,:) ! for grid
-  character(len=*),parameter  :: subname='(MOM_cap:MOM_RealizeFields)'
+  character(len=*), parameter :: subname = '(MOM_cap:MOM_RealizeFields)'
   !--------------------------------------------------------
 
   rc = ESMF_SUCCESS
@@ -2508,7 +2508,7 @@ subroutine MOM_RealizeFields(state, nfields, field_defs, tag, ice_ocean_boundary
              ESMF_LOGMSG_INFO)
 
         call SetScalarField(field, rc)
-        if (ChkErr(rc,__LINE__,u_FILE_u)) return
+        if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       else
 
@@ -2524,11 +2524,11 @@ subroutine MOM_RealizeFields(state, nfields, field_defs, tag, ice_ocean_boundary
           else
             field = ESMF_FieldCreate(grid, ESMF_TYPEKIND_R8, indexflag=ESMF_INDEX_DELOCAL, &
                  name=field_defs(i)%shortname, rc=rc)
-            if (ChkErr(rc,__LINE__,u_FILE_u)) return
+            if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
             ! initialize fldptr to zero
             call ESMF_FieldGet(field, farrayPtr=fldptr2d, rc=rc)
-            if (ChkErr(rc,__LINE__,u_FILE_u)) return
+            if (ChkErr(rc, __LINE__, u_FILE_u)) return
             fldptr2d(:,:) = 0.0
           endif
 
@@ -2538,20 +2538,20 @@ subroutine MOM_RealizeFields(state, nfields, field_defs, tag, ice_ocean_boundary
             field = ESMF_FieldCreate(mesh=mesh, typekind=ESMF_TYPEKIND_R8, meshloc=ESMF_MESHLOC_ELEMENT, &
                  name=field_defs(i)%shortname, ungriddedLbound=(/field_defs(i)%ungridded_lbound/), &
                  ungriddedUbound=(/field_defs(i)%ungridded_ubound/), gridToFieldMap=(/2/), rc=rc)
-            if (ChkErr(rc,__LINE__,u_FILE_u)) return
+            if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
             ! initialize fldptr to zero
             call ESMF_FieldGet(field, farrayPtr=fldptr2d, rc=rc)
-            if (ChkErr(rc,__LINE__,u_FILE_u)) return
+            if (ChkErr(rc, __LINE__, u_FILE_u)) return
             fldptr2d(:,:) = 0.0
           else
             field = ESMF_FieldCreate(mesh=mesh, typekind=ESMF_TYPEKIND_R8, meshloc=ESMF_MESHLOC_ELEMENT, &
                  name=field_defs(i)%shortname, rc=rc)
-            if (ChkErr(rc,__LINE__,u_FILE_u)) return
+            if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
             ! initialize fldptr to zero
             call ESMF_FieldGet(field, farrayPtr=fldptr1d, rc=rc)
-            if (ChkErr(rc,__LINE__,u_FILE_u)) return
+            if (ChkErr(rc, __LINE__, u_FILE_u)) return
             fldptr1d(:) = 0.0
           endif
         endif
@@ -2559,7 +2559,7 @@ subroutine MOM_RealizeFields(state, nfields, field_defs, tag, ice_ocean_boundary
 
       ! Realize connected field
       call NUOPC_Realize(state, field=field, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     else ! field is not connected
 
@@ -2586,7 +2586,7 @@ subroutine MOM_RealizeFields(state, nfields, field_defs, tag, ice_ocean_boundary
 
       ! remove a not connected Field from State
       call ESMF_StateRemove(state, (/field_defs(i)%shortname/), rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     endif
 
@@ -2603,25 +2603,25 @@ contains  !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
     ! local variables
     type(ESMF_Distgrid) :: distgrid
     type(ESMF_Grid)     :: grid
-    character(len=*), parameter :: subname='(MOM_cap:SetScalarField)'
+    character(len=*), parameter :: subname = '(MOM_cap:SetScalarField)'
 
     rc = ESMF_SUCCESS
 
     ! create a DistGrid with a single index space element, which gets mapped onto DE 0.
     distgrid = ESMF_DistGridCreate(minIndex=(/1/), maxIndex=(/1/), rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     grid = ESMF_GridCreate(distgrid, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     ! num of scalar values
     field = ESMF_FieldCreate(name=trim(scalar_field_name), grid=grid, typekind=ESMF_TYPEKIND_R8, &
          ungriddedLBound=(/1/), ungriddedUBound=(/scalar_field_count/), gridToFieldMap=(/2/), rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     ! initialize fldptr to zero
     call ESMF_FieldGet(field, farrayPtr=fldptr2d, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     fldptr2d(:,:) = 0.0
 
   end subroutine SetScalarField
@@ -2643,7 +2643,7 @@ subroutine fld_list_add(num, fldlist, stdname, transferOffer, shortname, ungridd
   ! local variables
   integer :: i
   integer :: rc
-  character(len=*), parameter :: subname='(MOM_cap:fld_list_add)'
+  character(len=*), parameter :: subname = '(MOM_cap:fld_list_add)'
 
   ! Return if this field has already been added
   do i = 1, num

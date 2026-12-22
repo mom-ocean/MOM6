@@ -114,14 +114,14 @@ subroutine outputlog_init(gcomp, mclock, ocean_grid, rc)
   integer                 :: n, int_mpic, io_layout(2)
   integer                 :: toffset, hour
   character(len=256)      :: msgString
-  character(len=256)      :: subname='MOM_cap:(outputlog_init)'
+  character(len=256)      :: subname = 'MOM_cap:(outputlog_init)'
   !----------------------------------------------------------------------------
 
   rc = ESMF_SUCCESS
   call ESMF_GridCompGet(gcomp, vm=vm, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   call ESMF_VMGet(vm=vm,mpiCommunicator=int_mpic, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   mpicomm%mpi_val = int_mpic
 
   call get_MOM_input(dirs=dirs)
@@ -132,9 +132,9 @@ subroutine outputlog_init(gcomp, mclock, ocean_grid, rc)
   nfiles = io_layout(1) * io_layout(2)
 
   call ESMF_ClockGet(mclock, currTime=modeltime%currTime, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   call ESMF_TimeIntervalSet(modeltime%tincrement, m=1, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   ! initialize
   lastrestart = modeltime%currTime
@@ -143,17 +143,17 @@ subroutine outputlog_init(gcomp, mclock, ocean_grid, rc)
 
   call readnml('input.nml', cf, debug, errmsg, rc=rc)
   rc = merge(ESMF_SUCCESS, ESMF_FAILURE, rc == 0)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   if (is_root_pe() .and. len_trim(errmsg) > 0) print '(A)',trim(subname)//trim(errmsg)
 
   debug_onroot = debug .and. is_root_pe()
 
   call ESMF_TimeGet(modeltime%currTime, h=hour, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   do n = 1,n_freq
     call setup_freq_config(freq(n), nfiles, modeltime, cf(n), state(n), rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     ! the time offset in hours required to ensure the alarm rings at multiples of freq(n)
     ! regardless of start day/hour
@@ -167,17 +167,17 @@ subroutine outputlog_init(gcomp, mclock, ocean_grid, rc)
          opt_ymd   = -999,                            &
          RefTime   = modeltime%currTime+alarmoffset,  &
          alarmname = cf(n)%alarm_name, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
     call ESMF_AlarmSet(cf(n)%alarm, clock=mclock, rc=rc)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     write(msgString,'(A)')trim(subname)//' Output alarm '//trim(cf(n)%alarm_name)//' Created & Set'
     call ESMF_LogWrite(trim(msgString), ESMF_LOGMSG_INFO)
 
     if (is_root_pe()) then
       print '(A,i8)',trim(subname)//' toffset = ',toffset
       call ESMF_TimeIntervalPrint(cf(n)%filename_fhoffset, options="string", rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
     endif
   enddo
 
@@ -209,7 +209,7 @@ subroutine outputlog_run(mclock, atStopTime, rc)
   character(len=16)   :: logfile
   character(len=40)   :: importexport
   character(len=16)   :: timestr
-  character(len=256)  :: subname='MOM_cap:(outputlog_run)'
+  character(len=256)  :: subname = 'MOM_cap:(outputlog_run)'
   !----------------------------------------------------------------------------
 
   rc = ESMF_SUCCESS
@@ -220,9 +220,9 @@ subroutine outputlog_run(mclock, atStopTime, rc)
   endif
 
   call ESMF_ClockGet(mclock, startTime=modeltime%startTime, currTime=modeltime%currTime, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   call ESMF_ClockGetNextTime(mclock, modeltime%nextTime, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   do n = 1,n_freq
     if (cf(n)%requested) then
@@ -234,23 +234,23 @@ subroutine outputlog_run(mclock, atStopTime, rc)
       endif
 
       call ESMF_ClockGetAlarm(mclock, alarmname=trim(cf(n)%alarm_name), alarm=cf(n)%alarm, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       call ESMF_AlarmGet(cf(n)%alarm, prevRingTime=state(n)%prevring, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
       state(n)%ringing = ESMF_AlarmIsRinging(cf(n)%alarm, rc=rc)
       if (state(n)%ringing) call ESMF_AlarmRingerOff(cf(n)%alarm, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       call track_freqn(modeltime, cf(n), state(n), mpicomm, is_root_pe(), root_pe(), outputdir, &
            lastrestart, debug_onroot, lstop, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
       ! if complete, write a logfile
       if (is_root_pe()) then
         if (state(n)%filecomplete) then
           call log_restart_fh(state(n)%time_logfile, modeltime%startTime, complog=trim(logfile), &
                prefixtime=.true., lastrestart=state(n)%time_lastrestart, lastoutput=state(n)%filename, rc=rc)
-          if (ChkErr(rc,__LINE__,u_FILE_u)) return
+          if (ChkErr(rc, __LINE__, u_FILE_u)) return
         endif
       endif
 
@@ -296,7 +296,7 @@ subroutine track_freqn(mtime, cf_n, state_n, comm, isroot, rootpe, outputdir, la
   rc = ESMF_SUCCESS
 
   importexport = get_importexport(mtime%currTime, mtime%nextTime, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   if (.not. lstop) then
     ! when the alarm is ringing, set file check on next advance and construct the filename
@@ -304,11 +304,11 @@ subroutine track_freqn(mtime, cf_n, state_n, comm, isroot, rootpe, outputdir, la
       state_n%chkfile_nextAdvance = .true.
 
       timestr = get_timestr(mtime%nextTime-cf_n%filename_fhoffset, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
       state_n%filename = trim(outputdir)//trim(cf_n%fnameprefix)//trim(timestr)//'.nc'//trim(cf_n%fnamesuffix)
 
       call get_file_state_atring(state_n, comm, isroot, rootpe, rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       if (debug_onroot) then
         print '(A,2(A,L),A,i16)',trim(subname)//' fname '//state_n%filename//'  '//importexport, &
@@ -321,12 +321,12 @@ subroutine track_freqn(mtime, cf_n, state_n, comm, isroot, rootpe, outputdir, la
       state_n%filecomplete = file_is_complete(comm, isroot, rootpe, state_n%filename, state_n%use_filesize, &
            state_n%createsize, rc)
       rc = merge(ESMF_SUCCESS, ESMF_FAILURE, rc == 0)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
       if (state_n%filecomplete) then
         call get_file_state(comm, isroot, rootpe, state_n%filename, fsize=state_n%completesize, rc=rc)
         rc = merge(ESMF_SUCCESS, ESMF_FAILURE, rc == 0)
-        if (ChkErr(rc,__LINE__,u_FILE_u)) return
+        if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
         state_n%chkfile_nextAdvance = .false.
         state_n%time_lastrestart = lastrestart
@@ -340,16 +340,16 @@ subroutine track_freqn(mtime, cf_n, state_n, comm, isroot, rootpe, outputdir, la
     ! prevRing == currTime if stopping on intervals
     if (trim(cf_n%timereduce) == 'none') then
      timestr = get_timestr(state_n%prevring, rc=rc)
-     if (ChkErr(rc,__LINE__,u_FILE_u)) return
+     if (ChkErr(rc, __LINE__, u_FILE_u)) return
     else
      timestr = get_timestr(state_n%prevring-30*cf_n%opt_n*mtime%tincrement, rc=rc)
-     if (ChkErr(rc,__LINE__,u_FILE_u)) return
+     if (ChkErr(rc, __LINE__, u_FILE_u)) return
     endif
     state_n%filename = trim(outputdir)//trim(cf_n%fnameprefix)//trim(timestr)//'.nc'//trim(cf_n%fnamesuffix)
 
     call get_file_state(comm, isroot, rootpe, state_n%filename, nlen=nlen, fsize=fsize, rc=rc)
     rc = merge(ESMF_SUCCESS, ESMF_FAILURE, rc == 0)
-    if (ChkErr(rc,__LINE__,u_FILE_u)) return
+    if (ChkErr(rc, __LINE__, u_FILE_u)) return
     ! file lands complete; verify size against tracked completesize
     ! assumes at least one regular completion has occurred for this frequency before lstop is ever checked
     state_n%filecomplete = (nlen > 0 .and. fsize == state_n%completesize)
@@ -385,20 +385,20 @@ subroutine outputlog_restart(mclock, num_rest_files, rc)
   character(len=40)               :: importexport
   logical,            allocatable :: allDone(:)
   character(len=256), allocatable :: fnames(:)
-  character(len=256)              :: subname='MOM_cap:(outputlog_restart)'
+  character(len=256)              :: subname = 'MOM_cap:(outputlog_restart)'
   !----------------------------------------------------------------------------
 
   rc = ESMF_SUCCESS
 
   call ESMF_ClockGet(mclock, startTime=startTime, currTime=currTime, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   call ESMF_ClockGetNextTime(mclock, nextTime, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
   importexport = get_importexport(currTime, nextTime, rc=rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   call track_restn(nextTime, num_rest_files, mpicomm, is_root_pe(), root_pe(), restartdir, allDone, fnames, rc)
-  if (ChkErr(rc,__LINE__,u_FILE_u)) return
+  if (ChkErr(rc, __LINE__, u_FILE_u)) return
 
   if (debug_onroot) then
     do n = 1,num_rest_files
@@ -414,7 +414,7 @@ subroutine outputlog_restart(mclock, num_rest_files, rc)
     lastrestart = nextTime
     if (is_root_pe()) then
       call log_restart_fh(nextTime, startTime, 'mom6.res', prefixtime=.true., rc=rc)
-      if (ChkErr(rc,__LINE__,u_FILE_u)) return
+      if (ChkErr(rc, __LINE__, u_FILE_u)) return
     endif
   endif
 end subroutine outputlog_restart
